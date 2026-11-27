@@ -210,10 +210,10 @@ html.iosfs .app{position:fixed;left:0;right:0;top:0;height:100dvh}
   <!-- LIBRARY -->
   <section class="view" id="lib">
     <div class="lib-head gut">
-      <span class="ev-pill" id="evPill" hidden style="order:2"></span><div class="brand"><img class="logo" src="icon.svg" alt="">Reef Float Karaoke <small style="opacity:.55;font-size:.6em;font-weight:400;margin-left:.4em">build 59</small></div>
+      <span class="ev-pill" id="evPill" hidden style="order:2"></span><div class="brand"><img class="logo" src="icon.svg" alt="">Reef Float Karaoke <small style="opacity:.55;font-size:.6em;font-weight:400;margin-left:.4em">build 60</small></div>
       <div class="lib-tools">
         <input class="search" id="q" type="search" placeholder="Find a song" autocomplete="off" aria-label="Find a song">
-        <label class="btn primary" for="packFile">Import media pack</label><input type="file" id="packFile" multiple>
+        <button class="btn primary" id="syncBtn" type="button" hidden>Song library</button><label class="btn" for="packFile" id="packLbl">Import media pack</label><input type="file" id="packFile" multiple>
         <button class="btn" id="howBtn" type="button">How it works</button>
         <button class="btn" id="bgBtn" type="button">Background video</button>
         <button class="btn ghost" id="backupBtn" type="button">My data</button>
@@ -321,7 +321,7 @@ html.iosfs .app{position:fixed;left:0;right:0;top:0;height:100dvh}
   <div class="sheet gut" role="dialog" aria-label="How syncing works">
     <h3>How it works</h3>
     <p class="sub">Set up once on the iPad, then the show runs offline.</p>
-    <div class="block"><h4>1 · Import the media pack</h4><p>Put the reef-karaoke-media folder on the iPad (AirDrop it, or copy it to iCloud Drive). Tap Import media pack and pick the single reef-karaoke-media.zip file (or open the folder and select all the files). Every backing track, music video and background loads at once and stays saved in this browser.</p></div>
+    <div class="block"><h4>1 · Connect the song library</h4><p>Tap Song library and enter your DJ PIN once. Every backing track, music video and background downloads from your private library and stays saved on this iPad; new songs come down by themselves whenever this page opens. No library yet? Import the media pack instead: put the reef-karaoke-media folder on the iPad (AirDrop it, or copy it to iCloud Drive). Tap Import media pack and pick the single reef-karaoke-media.zip file (or open the folder and select all the files). Every backing track, music video and background loads at once and stays saved in this browser.</p></div>
     <div class="block"><h4>Moving to another device</h4><p>Tap My data, then Download data file. On the other device, import that file (the Import media pack button takes it too). It only adds: anything newer wins, nothing gets deleted. Media files move separately with the media pack zip.</p></div>
     <div class="block"><h4>2 · Synced timing is built in</h4><p>Songs marked Synced already know when every line starts, read from the karaoke videos. Songs marked Estimate guess; tap Setup, then Record timing, and tap through one run to lock them in.</p></div>
     <div class="block"><h4>2 · Play YouTube alongside</h4><p>This page can't see what the YouTube app is doing, since iPad apps can't read each other's playback. Press Play here and in YouTube together, then tap the lyrics as the first line starts. That tap locks the timing to the track; tap again any time it slips.</p></div>
@@ -346,6 +346,23 @@ html.iosfs .app{position:fixed;left:0;right:0;top:0;height:100dvh}
       <p class="m">Songs with their own music video show that video instead.</p>
       <div class="range"><label for="vdimIn">Dim videos</label><input type="range" id="vdimIn" min="0" max="50" step="1" value="18"><span class="time" id="vdimVal">18%</span></div>
       <p class="m">A grey layer over every video so the lyrics stand out. It applies to music videos and the background.</p>
+    </div>
+    <div class="btns" style="padding-top:8px"><button class="btn" data-close type="button">Done</button></div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="mediaSheet" hidden>
+  <div class="sheet gut" role="dialog" aria-label="Song library">
+    <h3>Song library</h3>
+    <p class="sub">Backing tracks, music videos and backgrounds download from your private library and stay saved on this iPad, so the show still runs if the Wi-Fi drops. New songs come down by themselves each time this page opens.</p>
+    <div class="block" id="mSignIn">
+      <h4>Connect this iPad</h4>
+      <p class="m">Enter your DJ PIN once. This iPad stays connected for 60 days.</p>
+      <div class="btns"><input class="search" id="mPin" type="password" inputmode="numeric" autocomplete="off" placeholder="DJ PIN" aria-label="DJ PIN" style="max-width:180px"><button class="btn primary" id="mGo" type="button">Connect</button></div>
+    </div>
+    <div class="block" id="mStatus" hidden>
+      <p class="m" id="mState"></p>
+      <div class="btns"><button class="btn primary" id="mSync" type="button">Check for new songs</button><button class="btn ghost" id="mOut" type="button">Disconnect this iPad</button></div>
     </div>
     <div class="btns" style="padding-top:8px"><button class="btn" data-close type="button">Done</button></div>
   </div>
@@ -486,7 +503,7 @@ function sectionsFor(s){if(!s.straight)return s.sections;const raw=LS.get('lyr:'
   if(!raw)return[{label:'',note:'',lines:[]}];
   return raw.split(/\n\s*\n/).map(b=>{const ls=b.split('\n').map(x=>x.trim()).filter(Boolean);let label='';if(ls[0]&&/^\[.*\]$/.test(ls[0]))label=ls.shift().slice(1,-1);return{label,note:'',lines:ls}}).filter(x=>x.lines.length)}
 let audioKeys=new Set();
-idb('readonly',s=>s.getAllKeys()).then(k=>{try{migrateLyrics()}catch(e){}if(k){audioKeys=new Set(k);renderLib();pickBg(0)}});
+idb('readonly',s=>s.getAllKeys()).then(k=>{try{migrateLyrics()}catch(e){}if(k){audioKeys=new Set(k);renderLib();pickBg(0)}setTimeout(()=>{try{mediaSync(true)}catch(e){}},1500)});
 
 /* ---- library ---- */
 function renderLib(){
@@ -784,17 +801,70 @@ $('packFile').addEventListener('change',async e=>{let files=[...e.target.files];
   const js=files.filter(f=>/\.json$/i.test(f.name));if(js.length){await importDataFiles(js);files=files.filter(f=>!/\.json$/i.test(f.name));if(!files.length)return}
   const ex=[];for(const f of files){if(/\.zip$/i.test(f.name)){try{const z=await readZip(f);z.forEach(x=>ex.push(x))}catch(err){toast('Could not open '+f.name);}}else ex.push({name:f.name,blob:f})}
   files=ex.filter(Boolean);if(!files.length){toast('No media files found in that selection');return}
+  const r=await importMedia(files);
+  toast('Imported '+r.ok+' file'+(r.ok===1?'':'s')+(r.skip.length?' · skipped '+r.skip.length:''));if(r.skip.length)console.log('Skipped',r.skip)});
+/* media file name -> where it lives in this browser: background-N.mp4, <song>.video.mp4, <song>.m4a */
+let MEDIA_MAP=null;
+function mediaKey(name){if(!MEDIA_MAP){MEDIA_MAP={};SONGS.forEach(s=>MEDIA_MAP[nk(slug(s))]=slug(s))}const n=String(name).toLowerCase();let m,s;
+  if((m=n.match(/^background-(\d+)\.(mp4|mov|m4v)$/)))return '__bg'+m[1].padStart(2,'0')+'__';
+  if((m=n.match(/^(.+)\.video\.(mp4|mov|m4v)$/))){s=MEDIA_MAP[nk(m[1])];return s?'v:'+s:null}
+  if((m=n.match(/^(.+)\.(m4a|mp3|aac|wav|mp4)$/))){s=MEDIA_MAP[nk(m[1])];return s||null}
+  return null}
+async function importMedia(files,label){
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
-  const map={};SONGS.forEach(s=>map[nk(slug(s))]=slug(s));
   let ok=0,i=0;const skip=[];const bar=document.createElement('div');bar.className='toast';document.body.appendChild(bar);
-  for(const f of files){i++;bar.textContent='Importing '+i+' of '+files.length+'…';const n=f.name.toLowerCase();let m,key=null,s;
-    if((m=n.match(/^background-(\d+)\.(mp4|mov|m4v)$/)))key='__bg'+m[1].padStart(2,'0')+'__';
-    else if((m=n.match(/^(.+)\.video\.(mp4|mov|m4v)$/))){s=map[nk(m[1])];if(s)key='v:'+s}
-    else if((m=n.match(/^(.+)\.(m4a|mp3|aac|wav|mp4)$/))){s=map[nk(m[1])];if(s)key=s}
+  for(const f of files){i++;bar.textContent=(label||'Importing')+' '+i+' of '+files.length+'…';const key=mediaKey(f.name);
     if(!key||f.bad){skip.push(f.name);continue}
     const r=await audioPut(key,f.blob);if(r==null){skip.push(f.name);continue}audioKeys.add(key);ok++}
-  bar.remove();bgKey=null;await pickBg(0);renderLib();
-  toast('Imported '+ok+' file'+(ok===1?'':'s')+(skip.length?' · skipped '+skip.length:''));if(skip.length)console.log('Skipped',skip)});
+  bar.remove();if(ok){bgKey=null;await pickBg(0);renderLib()}
+  return{ok,skip}}
+
+/* ---- private song library (R2, through the Worker) ----
+   The PIN is traded once for a 60-day token. The manifest lists every file with its fingerprint; anything this
+   iPad doesn't have, or that changed, downloads and is stored exactly like an imported media pack. */
+const WURL=(window.REEF_WORKER_URL||'').replace(/\/$/,'');
+const MLIB={tok:()=>LSR.get('media:token'),have:()=>LSR.get('media:have')||null,busy:false,last:LSR.get('media:last')||0,count:0};
+function mediaUI(){const on=!!MLIB.tok();$('mSignIn').hidden=on;$('mStatus').hidden=!on;
+  const h=MLIB.have()||{};const n=Object.keys(h).length;
+  $('mState').textContent=MLIB.busy?'Checking the library…':(n?`${n} library file${n===1?'':'s'} on this iPad.`:'Connected. Nothing downloaded yet.')+(MLIB.last?` Last checked ${new Date(MLIB.last).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}.`:'')}
+async function mediaSignIn(pin){try{const r=await fetch(WURL+'/media/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin})});const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok){toast(j.msg||'Could not connect.');return false}LSR.set('media:token',j.token);return true}catch(e){toast('Can\u2019t reach the library right now.');return false}}
+async function mediaSync(quiet){if(!WURL||MLIB.busy)return;const tok=MLIB.tok();if(!tok){if(!quiet)openSheet('mediaSheet');return}
+  MLIB.busy=true;if(!quiet)mediaUI();const auth={authorization:'Bearer '+tok};
+  try{
+    const r=await fetch(WURL+'/media/manifest',{headers:auth});const j=await r.json().catch(()=>({}));
+    if(r.status===401){LSR.del('media:token');MLIB.busy=false;if(!quiet){toast('Enter the DJ PIN again to reconnect.');mediaUI()}return}
+    if(!r.ok||!j.ok){if(!quiet)toast(j.msg||'The library didn\u2019t answer.');return}
+    let have=MLIB.have();
+    /* first sync on an iPad that already imported the media pack: keep what's here instead of downloading it all again */
+    const adopt=!have&&audioKeys.size>0;have=have||{};
+    const todo=[];
+    for(const f of j.files){const ext=f.name.split('.').pop().toLowerCase(),data=ext==='txt'||ext==='json',key=data?null:mediaKey(f.name);
+      if(!data&&!key)continue;
+      if(have[f.name]===f.etag&&(data||audioKeys.has(key)))continue;
+      if(adopt&&(data||audioKeys.has(key))){have[f.name]=f.etag;continue}
+      todo.push({...f,key,data})}
+    LSR.set('media:have',have);
+    let ok=0,fail=0,i=0;const bar=todo.length?document.createElement('div'):null;if(bar){bar.className='toast';document.body.appendChild(bar)}
+    for(const f of todo){i++;bar.textContent=`Getting new songs ${i} of ${todo.length}…`;
+      try{const d=await fetch(WURL+'/media/file/'+encodeURIComponent(f.name),{headers:auth});if(!d.ok)throw new Error(d.status);const blob=await d.blob();
+        if(f.data){if(f.name.toLowerCase().endsWith('.txt'))importLyricsText(await blob.text());else await importDataFiles([new File([blob],f.name)])}
+        else{const k=await audioPut(f.key,blob);if(k==null)throw new Error('store');audioKeys.add(f.key)}
+        have[f.name]=f.etag;LSR.set('media:have',have);ok++}
+      catch(e){fail++;console.log('Library download failed',f.name,e)}}
+    if(bar)bar.remove();
+    if(ok){bgKey=null;await pickBg(0);renderLib()}
+    MLIB.last=Date.now();LSR.set('media:last',MLIB.last);
+    if(ok||fail||!quiet)toast(ok?`${ok} new file${ok===1?'':'s'} from the library`+(fail?` · ${fail} didn\u2019t download`:''):fail?`${fail} file${fail===1?'':'s'} didn\u2019t download. Try again on better Wi-Fi.`:'Library is up to date')}
+  catch(e){if(!quiet)toast('Can\u2019t reach the library right now.')}
+  finally{MLIB.busy=false;if(!$('mediaSheet').hidden)mediaUI()}}
+if(WURL){$('syncBtn').hidden=false;$('packLbl').classList.add('ghost')}
+$('syncBtn').onclick=()=>{mediaUI();openSheet('mediaSheet');if(!MLIB.tok())setTimeout(()=>$('mPin').focus(),50)};
+$('mGo').onclick=async()=>{const p=$('mPin').value.trim();if(!p)return;$('mGo').disabled=true;const ok=await mediaSignIn(p);$('mGo').disabled=false;$('mPin').value='';mediaUI();if(ok){toast('Connected');mediaSync(false)}};
+$('mPin').addEventListener('keydown',e=>{if(e.key==='Enter')$('mGo').onclick()});
+$('mSync').onclick=()=>mediaSync(false);
+$('mOut').onclick=()=>{LSR.del('media:token');mediaUI();toast('This iPad is disconnected. Saved songs stay.')};
+window.addEventListener('online',()=>mediaSync(true));
 /* A lyrics file you keep with your media: each song starts with a line like "=== Rock Lobster ===" (or "# Rock Lobster"), lyrics below, blank lines between verses. */
 function fitFor(s,body){const k=slug(s);try{const f=fitLyrics(body,SROWS[k],k==='the-salmon-dance');return f||body}catch(e){return body}}
 function migrateLyrics(){SONGS.filter(s=>s.straight).forEach(s=>{const k=slug(s),raw=LS.get('lyr:'+k);if(!raw||!SROWS[k]||/^\[\d+:\d/m.test(raw))return;const f=fitFor(s,raw);if(f!==raw){LS.set('lyr:'+k,f);LS.del('t:'+k)}})}
@@ -809,7 +879,7 @@ function collectData(){const items={};
     const it=items[s]||(items[s]={u:LSR.get('u:'+s)||1});it[{t:'t',c:'c',lyr:'l'}[m[1]]]=LSR.get(k)}
   return {app:'reef-karaoke',v:1,exported:new Date().toISOString(),prefs:{vdim:LSR.get('vdim'),u:LSR.get('u:__prefs')||1},items}}
 function countData(){const d=collectData();const n=Object.keys(d.items).length;return n}
-const BUILD=59,BUILT='Nov 27, 2026 18:11 UTC';
+const BUILD=60,BUILT='Nov 27, 2026 18:18 UTC';
 async function fillVer(){const sync=SONGS.filter(s=>s.straight).map(s=>{const v=LS.get('lyr:'+slug(s))||'';return s.title+(/^\[\d+:\d/m.test(v)?' ✓':v?' (unsynced)':' (no lyrics)')});
   let st='';try{const e=navigator.storage&&await navigator.storage.estimate();if(e)st=` · ${(e.usage/1048576).toFixed(0)} MB stored`}catch(_){}
   $('verInfo').innerHTML=`<b>Build ${BUILD}</b> · made ${BUILT}<br>${audioKeys.size} media files loaded${st}<br>Sung straight: ${sync.map(esc).join(' · ')}`;$('verState').textContent=''}
