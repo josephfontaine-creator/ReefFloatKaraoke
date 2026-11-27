@@ -182,6 +182,7 @@ table.pv tr.bad td{background:rgba(255,123,94,.12)}
 <script src="qr.js"></script>
 <script src="event-config.js"></script>
 <script src="actions.js"></script>
+<script src="avatars.js"></script>
 <script src="event-core.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -212,6 +213,11 @@ function fillSongSelects(){const opts=['<option value="">Pick a song…</option>
 const nixed=k=>!!(S.nixed||{})[k];
 const sungCount=k=>S.queue.filter(q=>q.k===k&&q.status==='done').length;
 const nixBtn=k=>nixed(k)?`<button class="btn small ghost" data-a="unnix" data-k="${esc(k)}" type="button">Bring it back</button>`:`<button class="btn small ghost" data-a="nix" data-k="${esc(k)}" type="button">86 for tonight</button>`;
+/* who's singing: their creature, and any lines they changed for their turn (shown so the DJ can check them before approving) */
+const avImg=q=>{const a=window.reefAvatarById&&reefAvatarById(q.av||'');return a?`<img src="${a.file}" alt="" style="width:40px;height:40px;object-fit:contain;flex:none">`:''};
+const singer=q=>{const a=window.reefAvatarById&&reefAvatarById(q.av||'');return esc(a?reefAvatarTitle(q.name,a):q.name)};
+const edPill=q=>{const e=q.edits||{};const ks=Object.keys(e);if(!ks.length)return'';const c=CAT.find(x=>x.k===q.k);const L=(c&&c.lines)||[];
+  return `<details style="margin-top:6px"><summary class="pill warn" style="cursor:pointer;list-style:none">✏️ ${ks.length} line${ks.length>1?'s':''} changed · check</summary><div style="margin-top:6px;display:grid;gap:6px">${ks.map(i=>`<div style="font-size:13px"><s class="m">${esc((L[i]||{}).text||'')}</s><br><b>${esc(e[i])}</b></div>`).join('')}</div></details>`};
 const repPill=q=>q.repeat?`<span class="pill warn" title="Same song ${q.repeat} turn${q.repeat>1?'s':''} apart">Repeat · ${q.repeat} apart</span>`:'';
 function renderLive(){if(EV.room!=='main'){$('roomPill').hidden=false;$('roomPill').textContent=(S.room&&S.room.name)||EV.room}
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
@@ -229,8 +235,8 @@ function renderLive(){if(EV.room!=='main'){$('roomPill').hidden=false;$('roomPil
     `<span>Display:</span>${pl.linked?'<span class="pill ok">Under DJ control</span>':'<span class="pill bad">Needs one tap on the display</span>'}<span class="pill">${esc(pl.view==='full'?'Full screen':'Normal view')}</span><span class="pill">${esc(fresh||pl.status==='playing'?pl.status||'idle':(pl.status||'idle'))}</span>`;
   const pend=S.queue.filter(q=>q.status==='pending'),line=S.queue.filter(q=>q.status==='approved'),done=S.queue.filter(q=>['done','rejected'].includes(q.status));
   $('pendCnt').textContent=pend.length;$('lineCnt').textContent=line.length;$('doneCnt').textContent=done.length;
-  $('pendList').innerHTML=pend.length?pend.map(q=>`<div class="item"><div class="grow"><div class="t">${esc(q.name)}</div><div class="s">${esc(q.title)} · ${ago(q.ts)}</div>${repPill(q)}${nixed(q.k)?' <span class="pill bad">86’d</span>':''}</div><div class="acts"><button class="btn ok small" data-a="approve" data-id="${q.id}" type="button">Approve</button><button class="btn small ghost" data-a="reject" data-id="${q.id}" type="button" aria-label="Reject">✕</button></div></div>`).join(''):'<p class="empty">No sign-ups waiting.</p>';
-  $('lineList').innerHTML=line.length?line.map((q,i)=>`<div class="item"><span class="pill">${i+1}</span><div class="grow"><div class="t">${esc(q.name)}</div><div class="s">${esc(q.title)}</div>${repPill(q)}${nixed(q.k)?' <span class="pill bad">86’d</span>':''}</div><div class="acts"><button class="btn small" data-a="up" data-id="${q.id}" type="button" aria-label="Move up" ${i?'':'disabled'}>▲</button><button class="btn small" data-a="down" data-id="${q.id}" type="button" aria-label="Move down" ${i<line.length-1?'':'disabled'}>▼</button><button class="btn small" data-a="playNow" data-id="${q.id}" type="button">Play now</button><button class="btn small ghost" data-a="reject" data-id="${q.id}" type="button" aria-label="Remove">✕</button></div></div>`).join(''):'<p class="empty">The line is empty.</p>';
+  $('pendList').innerHTML=pend.length?pend.map(q=>`<div class="item">${avImg(q)}<div class="grow"><div class="t">${singer(q)}</div><div class="s">${esc(q.title)} · ${ago(q.ts)}</div>${repPill(q)}${edPill(q)}${nixed(q.k)?' <span class="pill bad">86’d</span>':''}</div><div class="acts"><button class="btn ok small" data-a="approve" data-id="${q.id}" type="button">Approve</button><button class="btn small ghost" data-a="reject" data-id="${q.id}" type="button" aria-label="Reject">✕</button></div></div>`).join(''):'<p class="empty">No sign-ups waiting.</p>';
+  $('lineList').innerHTML=line.length?line.map((q,i)=>`<div class="item"><span class="pill">${i+1}</span>${avImg(q)}<div class="grow"><div class="t">${singer(q)}</div><div class="s">${esc(q.title)}</div>${repPill(q)}${edPill(q)}${nixed(q.k)?' <span class="pill bad">86’d</span>':''}</div><div class="acts"><button class="btn small" data-a="up" data-id="${q.id}" type="button" aria-label="Move up" ${i?'':'disabled'}>▲</button><button class="btn small" data-a="down" data-id="${q.id}" type="button" aria-label="Move down" ${i<line.length-1?'':'disabled'}>▼</button><button class="btn small" data-a="playNow" data-id="${q.id}" type="button">Play now</button><button class="btn small ghost" data-a="reject" data-id="${q.id}" type="button" aria-label="Remove">✕</button></div></div>`).join(''):'<p class="empty">The line is empty.</p>';
   const th=(S.thanks||[]);$('thxCnt').textContent=th.length;
   if(th.length>(renderLive.seenThx??th.length)){const n=th[th.length-1];toast(`${n.emoji} ${n.name} says thanks for ${n.title}!`)}renderLive.seenThx=th.length;
   $('thxList').innerHTML=th.length?th.slice(-8).reverse().map(x=>`<div class="item"><span style="font-size:22px">${esc(x.emoji)}</span><div class="grow"><div class="t">${esc(x.name)}</div><div class="s">${esc(x.title)} · ${ago(x.ts)}</div></div></div>`).join(''):'<p class="empty">No thank-yous yet.</p>';

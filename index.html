@@ -210,7 +210,7 @@ html.iosfs .app{position:fixed;left:0;right:0;top:0;height:100dvh}
   <!-- LIBRARY -->
   <section class="view" id="lib">
     <div class="lib-head gut">
-      <span class="ev-pill" id="evPill" hidden style="order:2"></span><div class="brand"><img class="logo" src="icon.svg" alt="">Reef Float Karaoke <small style="opacity:.55;font-size:.6em;font-weight:400;margin-left:.4em">build 57</small></div>
+      <span class="ev-pill" id="evPill" hidden style="order:2"></span><div class="brand"><img class="logo" src="icon.svg" alt="">Reef Float Karaoke <small style="opacity:.55;font-size:.6em;font-weight:400;margin-left:.4em">build 58</small></div>
       <div class="lib-tools">
         <input class="search" id="q" type="search" placeholder="Find a song" autocomplete="off" aria-label="Find a song">
         <label class="btn primary" for="packFile">Import media pack</label><input type="file" id="packFile" multiple>
@@ -809,7 +809,7 @@ function collectData(){const items={};
     const it=items[s]||(items[s]={u:LSR.get('u:'+s)||1});it[{t:'t',c:'c',lyr:'l'}[m[1]]]=LSR.get(k)}
   return {app:'reef-karaoke',v:1,exported:new Date().toISOString(),prefs:{vdim:LSR.get('vdim'),u:LSR.get('u:__prefs')||1},items}}
 function countData(){const d=collectData();const n=Object.keys(d.items).length;return n}
-const BUILD=57,BUILT='Nov 17, 2026 04:06 UTC';
+const BUILD=58,BUILT='Nov 27, 2026 03:59 UTC';
 async function fillVer(){const sync=SONGS.filter(s=>s.straight).map(s=>{const v=LS.get('lyr:'+slug(s))||'';return s.title+(/^\[\d+:\d/m.test(v)?' ✓':v?' (unsynced)':' (no lyrics)')});
   let st='';try{const e=navigator.storage&&await navigator.storage.estimate();if(e)st=` · ${(e.usage/1048576).toFixed(0)} MB stored`}catch(_){}
   $('verInfo').innerHTML=`<b>Build ${BUILD}</b> · made ${BUILT}<br>${audioKeys.size} media files loaded${st}<br>Sung straight: ${sync.map(esc).join(' · ')}`;$('verState').textContent=''}
@@ -922,6 +922,8 @@ function showCover(n,set){hideCover(true);const secs=Math.max(0,+((set||{}).cove
 function hideCover(now){document.querySelectorAll('.up-card').forEach(c=>{if(now){c.remove();return}c.classList.add('out');setTimeout(()=>c.remove(),500)})}
 async function evLoad(n,s){clearTimeout(evCoverT);clearTimeout(st.doneT);document.querySelectorAll('.done-card').forEach(c=>c.remove());
   const ok=await openSong(n.k);if(!ok){toast('Song not found: '+n.title);EV.call('player',{status:'ended',id:n.id});return}
+  /* a singer's own line swaps, for this turn only (the next openSong rebuilds the lines from the song) */
+  if(n.edits&&typeof n.edits==='object'){let j=0;st.lines.forEach(l=>{if(l.cue)return;const v=n.edits[j++];if(typeof v==='string'&&v.trim()&&(!window.ReefFilter||ReefFilter.clean(v)))l.text=v.slice(0,140)});try{renderLyrics()}catch(e){}}
   st.evId=n.id;evForceQR=false;evScreens(s);$('app').classList.remove('review');st.nudge=0;if(evLinked)setFocus(true);
   const secs=showCover(n,s.settings);EV.call('player',{status:'cover',id:n.id});
   evCoverT=setTimeout(()=>{hideCover();if(EV.state.now&&EV.state.now.id!==n.id)return;if((s.settings||{}).autoStart!==false){play();EV.call('player',{status:'playing',id:n.id})}else EV.call('player',{status:'ready',id:n.id})},secs*1000)}

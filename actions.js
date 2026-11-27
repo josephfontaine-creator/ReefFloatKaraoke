@@ -11,7 +11,7 @@ function adminOk(s,a){return String(a.pin||'')===String(s.settings.pin)}
 function advance(s){
   const cur=s.now&&s.queue.find(q=>q.id===s.now.id);if(cur&&cur.status!=='rejected'){cur.status='done';cur.doneAt=now()}
   const nx=s.queue.find(q=>q.status==='approved');
-  if(nx){nx.status='up';s.nowN=(s.nowN||0)+1;s.now={id:nx.id,k:nx.k,title:nx.title,name:nx.name,at:now(),n:s.nowN}}
+  if(nx){nx.status='up';s.nowN=(s.nowN||0)+1;s.now={id:nx.id,k:nx.k,title:nx.title,name:nx.name,av:nx.av||null,edits:nx.edits||null,at:now(),n:s.nowN}}
   else s.now=null;
 }
 /* how many turns before a new sign-up would this song last be sung? 1 = right before them. null = not within reach */
@@ -38,7 +38,10 @@ const ACTIONS={
     if(rep&&!a.anyway)return{ok:false,repeat:rep,msg:rep.sung?'That one was just sung.':'That one is already coming up.'};
     if(!rate(s,'q',3,3600e3))return{ok:false,msg:'Give someone else a turn first.'};
     const id=uid();const item={id,k:a.k,title:trim(a.title,80),name,ts:now(),status:'pending',dev:ctx.device(),ev:s.eventId||null};if(rep)item.repeat=rep.gap;
-    if(a.av)item.av=trim(a.av,60);s.queue.push(item);return{ok:true,id}},
+    if(a.av)item.av=trim(a.av,60);
+    /* line swaps for this turn only: up to 12 lines, each family friendly and short enough to fit the music */
+    if(a.edits&&typeof a.edits==='object'){const ed={};for(const [i,t] of Object.entries(a.edits).slice(0,12)){const n=+i,v=trim(t,140);if(Number.isInteger(n)&&n>=0&&n<400&&v){if(!clean(v))return{ok:false,msg:'One of your changed lines isn’t allowed on the reef. Try other words.'};ed[n]=v}}if(Object.keys(ed).length)item.edits=ed}
+    s.queue.push(item);return{ok:true,id}},
   cancelMine(s,a){const q=s.queue.find(x=>x.id===a.id&&x.dev===ctx.device()&&['pending','approved','up'].includes(x.status));if(!q)return{ok:false};q.status='rejected';q.reason='cold feet';if(s.now&&s.now.id===q.id)advance(s);return{ok:true}},
   /* after your song: a thank-you the DJ booth sees (tips go through the DJ's own link, never through here) */
   thanks(s,a){const q=s.queue.find(x=>x.id===a.id&&x.dev===ctx.device()&&x.status==='done');if(!q)return{ok:false};

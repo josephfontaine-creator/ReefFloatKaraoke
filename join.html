@@ -7,168 +7,567 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="join.webmanifest">
-<meta name="theme-color" content="#061821">
+<meta name="theme-color" content="#06141b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="event.css">
 <style>
-.hero{padding-block:22px 10px;display:flex;align-items:center;gap:14px}
-.hero img{width:56px;height:56px;border-radius:22%;box-shadow:0 4px 18px rgba(255,95,182,.35)}
-.hero h1{font-size:30px;line-height:1}
-.hero .sub{color:var(--mist);font-size:14px;margin-top:4px}
-.banner{border-radius:18px;padding:16px;margin:8px 0 14px;background:linear-gradient(120deg,#0e4255,#123744 60%,#2a1f4a);border:1px solid var(--line)}
-.banner h2{font-size:22px}
-.banner p{margin:6px 0 0;color:var(--mist);font-size:14px}
-.banner.live{background:linear-gradient(120deg,#5a1f3a,#3a1d4f 55%,#123744);border-color:rgba(255,95,182,.4)}
-.banner.live h2::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pink);margin-right:8px;vertical-align:middle;animation:pulse 1.4s infinite}
+
+/* Layout: phone-first app shell. Each screen = header, scrolling content, sticky action bar at the bottom.
+   Look: shadcn-style restraint on a deep-sea palette. Flat surfaces, hairline dividers instead of boxes,
+   12px corners, one coral action per screen, the display face only for screen titles. */
+:root{
+  --bg:#06141b; --surface:#0b1d26; --muted:#10252f; --border:rgba(150,200,205,.13); --border-strong:rgba(150,200,205,.24);
+  --fg:#eaf4f2; --muted-fg:#8ba7ab; --dim:#5d7a80;
+  --primary:#ff7b5e; --primary-fg:#2a0e07; --pink:#ff5fb6; --ok:#7fd8a9; --warn:#f3c56b;
+  --r:12px; --r-lg:20px;
+  --f-display:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;
+  --f-body:"Atkinson Hyperlegible","Helvetica Neue",Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+h1,h2,h3{margin:0;font-weight:400}
+.m{color:var(--muted-fg);font-size:14px}
+.status .m,.slide p{color:#cfe6e8;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+[hidden]{display:none!important}
+
+/* phone shell */
+.phone{width:min(430px,100%);margin:16px auto 40px;border:1px solid var(--border);border-radius:32px;min-height:800px;position:relative;overflow:clip;background:radial-gradient(130% 55% at 50% -12%,#103a4a 0%,var(--bg) 60%);display:flex;flex-direction:column}
+@media (max-width:480px){.phone{margin:0;border:0;border-radius:0;min-height:calc(100vh - 56px)}}
+.scr{padding:20px 20px 0;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0}
+.title{font-family:var(--f-display);font-size:30px;line-height:1.05;text-wrap:balance}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-fg)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:var(--r);border:1px solid transparent;background:var(--muted);color:var(--fg);font-weight:700;font-size:15px;white-space:nowrap;text-decoration:none;transition:background .15s,transform .1s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--primary);color:var(--primary-fg)}
+.btn.outline{background:transparent;border-color:var(--border-strong)}
+.btn.ghost{background:transparent;color:var(--muted-fg)}
+.btn.small{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn.icon{width:44px;padding:0}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.link{background:none;border:0;color:var(--muted-fg);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:6px}
+
+/* sticky bottom action bar */
+.cta-bar{position:sticky;bottom:0;margin:auto -20px 0;padding:14px 20px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 30%);display:flex;flex-direction:column;gap:6px;align-items:stretch;z-index:5}
+.cta-bar .btn.primary{height:52px;font-size:17px;border-radius:14px}
+
+/* welcome */
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:36px;height:36px;border-radius:10px}
+.brand b{font-family:var(--f-display);font-size:19px;font-weight:400;flex:1}
+.mode{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--muted);color:var(--muted-fg)}
+.mode.live{color:#ffd0e8;background:rgba(255,95,182,.28)}
+.mode.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pink);animation:pulse 1.4s infinite}
 @keyframes pulse{50%{opacity:.25}}
-.me{display:flex;gap:10px;align-items:end;margin:6px 0 12px}
-.me .field{flex:1;margin:0}
-.sticky{position:sticky;top:0;z-index:5;padding-block:10px;background:linear-gradient(var(--abyss) 80%,transparent)}
-.cats{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:4px}
-.song{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--deep);border:1px solid var(--line)}
-.song .thumb{width:84px;height:52px}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;scrollbar-width:none;flex:1}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;padding:4px 20px;display:flex;flex-direction:column;gap:12px}
+.art{flex:1;min-height:24px}
+.slide{padding-bottom:6px}
+#s-welcome .cta-bar{margin-top:8px}
+.art img{position:absolute;object-fit:contain;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
+.art .a1{width:200px;height:200px}
+.art .a2{width:120px;height:120px;left:2%;bottom:6%;transform:rotate(-8deg)}
+.art .a3{width:120px;height:120px;right:2%;top:2%;transform:rotate(9deg)}
+.slide h2{font-family:var(--f-display);font-size:30px;line-height:1.05;text-wrap:balance}
+.slide p{margin:0;color:var(--muted-fg);font-size:16px;max-width:34ch}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stats span{font-size:13px;color:var(--muted-fg);padding:6px 10px;border-radius:999px;background:var(--muted)}
+.stats b{color:var(--fg)}
+.how{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.how li{display:flex;gap:12px;align-items:baseline;font-size:16px}
+.how li::before{counter-increment:s;content:counter(s);flex:none;width:24px;height:24px;border-radius:8px;background:var(--muted);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--primary)}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ticks li{display:flex;gap:10px;font-size:16px}
+.ticks li::before{content:"✓";color:var(--ok);font-weight:700}
+.dots{display:flex;gap:6px;justify-content:center}
+.dots i{width:6px;height:6px;border-radius:99px;background:var(--border-strong);transition:width .2s,background .2s}
+.dots i.on{width:18px;background:var(--fg)}
+
+/* creature picker */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:700;color:var(--muted-fg)}
+.in{height:48px;background:var(--muted);border:1px solid var(--border);border-radius:var(--r);padding:0 14px;width:100%;min-width:0}
+.in:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,123,94,.18)}
+.name-in{height:56px;font-size:22px;font-weight:700}
+.car{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);position:relative;width:auto;margin:0 -20px;height:230px;perspective:1000px;touch-action:pan-y;user-select:none;cursor:grab;overflow:hidden}
+.it{position:absolute;left:50%;top:0;width:170px;margin-left:-85px;transition:transform .32s cubic-bezier(.2,.7,.2,1),opacity .32s ease,filter .32s ease;pointer-events:none}
+.it img{display:block;width:100%;aspect-ratio:1;object-fit:contain;position:relative;z-index:1}
+.it::after{content:"";position:absolute;left:14%;right:14%;bottom:-6%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),rgba(0,0,0,0));filter:blur(2px)}
+.car.fast .it{transition-duration:.09s}
+.who{font-family:var(--f-display);font-size:28px;text-align:center;min-height:1.2em}
+.ctrl{display:flex;gap:8px;justify-content:center}
+.hint{font-size:13px;color:#cfe6e8;text-shadow:0 1px 8px rgba(0,0,0,.8);min-height:1.3em;margin:-6px 0 0}
+.hint.err{color:var(--primary)}
+
+/* library */
+.lib-head{position:sticky;top:0;z-index:4;margin:-20px -20px 0;padding:16px 20px 10px;background:linear-gradient(var(--bg) 85%,transparent);display:flex;flex-direction:column;gap:12px}
+.lib-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.me{display:inline-flex;align-items:center;gap:8px;background:var(--muted);border-radius:999px;padding:3px 10px 3px 3px;border:0}
+.me img{width:32px;height:32px;object-fit:contain}
+.me b{font-weight:700;font-size:14px}
+.me button{background:none;border:0;color:var(--muted-fg);font-size:12px;font-weight:700;padding:0 0 0 2px}
+.search{position:relative}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--dim)}
+.search .in{padding-left:40px}
+.cats{display:flex;gap:6px;overflow-x:auto;margin:0 -20px;padding:0 20px 2px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.tab{flex:none;height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--muted);color:var(--muted-fg);font-size:13px;font-weight:700}
+.tab[aria-selected="true"]{background:var(--fg);color:var(--bg)}
+.songs{display:flex;flex-direction:column}
+.song{display:flex;align-items:center;gap:12px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--border);text-align:left;width:100%}
+.song .thumb{width:60px;height:40px;border-radius:8px;background:var(--muted) center/cover no-repeat;flex:none}
 .song .grow{flex:1;min-width:0}
-.song .t{font-family:var(--f-display);font-size:18px;line-height:1.1}
-.song .s{font-size:13px;color:var(--mist);margin-top:2px}
-.cat-h{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mist);font-weight:700;margin:20px 0 8px}
-.spot{border-radius:18px;padding:16px;margin:4px 0 14px;background:linear-gradient(120deg,#123744,#0b2530);border:1px solid var(--ok)}
-.spot.next{border-color:var(--pink);box-shadow:0 0 0 4px rgba(255,95,182,.18);animation:glow 1.2s infinite alternate}
-@keyframes glow{to{box-shadow:0 0 0 10px rgba(255,95,182,.05)}}
-.spot .big{font-family:var(--f-display);font-size:28px;line-height:1.05}
-.q-row{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--deep);border:1px solid var(--line)}
-.q-row .n{font-family:var(--f-display);font-size:20px;width:28px;text-align:center;color:var(--mist)}
-.q-row.now{border-color:var(--pink)}
+.song .t{font-weight:700;font-size:16px;line-height:1.2}
+.song .s{font-size:13px;color:var(--muted-fg);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song::after{content:"";width:8px;height:8px;border-right:2px solid var(--dim);border-top:2px solid var(--dim);transform:rotate(45deg);flex:none;margin-right:4px}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--muted);color:var(--muted-fg);margin-top:4px}
+.pill.ok{color:var(--ok);background:rgba(127,216,169,.1)}
+.pill.warn{color:var(--warn);background:rgba(243,197,107,.1)}
+.empty{color:var(--dim);font-size:14px;padding:24px 0;text-align:center}
+
+/* drawer */
+.sheet-bg{position:fixed;inset:0;justify-content:center;background:rgba(2,10,14,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:20;display:flex;align-items:flex-end;animation:fade .2s}
+.sheet{max-width:430px;background:var(--surface);border-top:1px solid var(--border-strong);border-radius:var(--r-lg) var(--r-lg) 0 0;width:100%;padding:8px 20px calc(18px + env(safe-area-inset-bottom,0px));max-height:88%;overflow:auto;display:flex;flex-direction:column;gap:12px;animation:up .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -20px 40px rgba(0,0,0,.35)}
+.sheet::before{content:"";align-self:center;width:38px;height:4px;border-radius:9px;background:var(--border-strong);margin-bottom:4px;flex:none}
+.sheet h3{font-family:var(--f-display);font-size:26px;line-height:1.05}
+@keyframes up{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
+.lyr{border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:10px 0;max-height:300px;overflow:auto;display:grid;gap:1px}
+.lyr .sec{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:700;margin-top:10px}
+.lyr .sec:first-child{margin-top:0}
+.ln{font-size:16px;border-radius:8px;padding:4px 8px;margin:0 -8px;text-align:left;background:transparent;border:1px solid transparent;width:calc(100% + 16px)}
+.editing .ln{border-color:var(--border)}
+.ln.changed{background:rgba(127,216,169,.1);border-color:rgba(127,216,169,.4)}
+.ln input{width:100%;background:var(--bg);border:1px solid var(--primary);border-radius:8px;padding:7px 9px;font-size:16px}
+.lnerr{font-size:12px;color:var(--warn);margin:2px 0 4px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .btn{flex:1 1 140px}
+
+/* in line */
+.status{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:8px 0 4px}
+
+.status .big{font-family:var(--f-display);font-size:32px;line-height:1.05}
+.status.next .big{color:var(--pink)}
+.track{display:flex;gap:4px;width:100%;max-width:280px;margin-top:6px}
+.track i{flex:1;height:4px;border-radius:9px;background:var(--border-strong)}
+.track i.on{background:var(--primary)}
+.spot{display:flex;flex-direction:column;gap:12px}
+.cheer{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:linear-gradient(120deg,#ff5fb6,#ffb36b);color:#2a0618;animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
+.cheer b{font-family:var(--f-display);font-size:20px;line-height:1.1}.cheer span{font-size:14px}
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+.ping{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:15px}
+.ping .grow{flex:1}
+.sw{width:48px;height:28px;border-radius:999px;background:var(--muted);border:1px solid var(--border-strong);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--muted-fg);transition:left .2s}
+.sw[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}.sw[aria-checked="true"]::after{left:23px;background:#06231a}
+.q{display:flex;flex-direction:column}
+.q-row{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.q-row img{width:36px;height:36px;object-fit:contain}
+.q-row .n{font-size:13px;font-weight:700;width:20px;text-align:center;color:var(--dim)}
 .q-row.now .n{color:var(--pink)}
-.sheet-bg{position:fixed;inset:0;background:rgba(2,10,14,.7);z-index:40;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--deep);border:1px solid var(--line);border-radius:22px 22px 0 0;width:min(560px,100%);padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:90vh;overflow:auto}
-.sheet h3{font-size:24px}
-.row2{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
-.cheer{position:sticky;top:8px;z-index:8;display:flex;flex-direction:column;gap:2px;margin:6px 0 12px;padding:14px 16px;border-radius:18px;background:linear-gradient(120deg,#ff5fb6,#ffb36b);color:#2a0618;box-shadow:0 10px 30px rgba(255,95,182,.35)}
-.cheer b{font-family:var(--f-display);font-weight:400;font-size:22px;line-height:1.1}.cheer span{font-size:14px}
-.cheer.pop{animation:pop .6s cubic-bezier(.2,1.4,.4,1)}@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
-.pushbox{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--deep);border:1px dashed var(--line)}
-.spot .row2 .btn{flex:1 1 140px}
-.spot .row2 .btn.emo{flex:0 0 auto;font-size:22px;padding:6px 12px}
-@media (prefers-reduced-motion: reduce){.cheer.pop,.spot.next{animation:none}}
-.foot{margin:30px 0 40px;color:var(--dim);font-size:13px;text-align:center}
-</style>
-<style>
-.contest{margin:14px 0}.contest h3{font-size:22px}
-.vrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
-.vrow .grow{flex:1 1 150px;min-width:0}
+.q-row.mine{background:linear-gradient(90deg,rgba(255,123,94,.1),transparent);border-radius:10px;margin:0 -8px;padding:8px}
+.q-row .grow{flex:1;min-width:0;font-size:15px}
+.q-row .grow small{display:block;color:var(--muted-fg);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tipbox{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:var(--muted)}
+.emos{display:flex;gap:8px;justify-content:center}
+.emos .btn{width:52px;height:52px;padding:0;font-size:24px;border-radius:14px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);font-weight:700;padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;max-width:88%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.bad{background:var(--warn)}
+/* living background: the reef video, a slow drift, a veil so text stays readable, and moving light */
+.phone{background:var(--bg)}
+.bgv{position:sticky;top:0;height:min(100vh,900px);margin-bottom:calc(-1 * min(100vh,900px));z-index:0;overflow:hidden;pointer-events:none}
+.bgv video{position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;transform:translate3d(var(--px,0px),var(--py,0px),0) scale(1.06);transition:opacity .6s ease,filter .6s ease;will-change:transform}
+.bgv .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,20,27,.55) 0%,rgba(6,20,27,.2) 30%,rgba(6,20,27,.65) 62%,var(--bg) 92%);transition:background .6s}
+.bgv .glow{position:absolute;inset:0;background:radial-gradient(60% 40% at 20% 10%,rgba(255,95,182,.22),transparent 70%),radial-gradient(50% 35% at 90% 30%,rgba(90,220,255,.18),transparent 70%);mix-blend-mode:screen;animation:drift 14s ease-in-out infinite alternate}
+.bgv .rays{position:absolute;inset:-20% -40% 30%;background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 2%,transparent 2% 7%);filter:blur(8px);transform-origin:top;animation:sway 9s ease-in-out infinite alternate;mix-blend-mode:overlay}
+@keyframes drift{to{transform:translate3d(-6%,4%,0)}}@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.phone[data-scr="s-lib"] .bgv video,.phone[data-scr="s-line"] .bgv video{filter:blur(6px) saturate(1.2)}
+.phone[data-scr="s-lib"] .veil{background:linear-gradient(180deg,rgba(6,20,27,.7),rgba(6,20,27,.85) 40%,var(--bg) 85%)}
+.scr{position:relative;z-index:1}
+.lib-head{background:linear-gradient(rgba(6,20,27,.92) 80%,transparent)}
+.cta-bar{background:linear-gradient(rgba(6,20,27,0),rgba(6,20,27,.92) 35%)}
+
+/* type that pulls the eye */
+.hl{background:linear-gradient(95deg,#ffd27a 0%,#ff7b5e 45%,#ff5fb6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;position:relative;white-space:nowrap}
+.hl::after{content:"";position:absolute;left:2%;right:2%;bottom:-.08em;height:.14em;border-radius:9px;background:linear-gradient(90deg,#ff7b5e,#ff5fb6);opacity:.55}
+.title,.slide h2{text-shadow:0 2px 24px rgba(0,0,0,.45)}
+.slide h2{font-size:38px}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfeef2}
+.kicker::before{content:"";width:18px;height:2px;background:currentColor;border-radius:2px}
+.glass{background:rgba(8,26,34,.55);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.09);border-radius:18px}
+.bignum{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+.bignum b{font-family:var(--f-display);font-size:84px;line-height:.9;background:linear-gradient(180deg,#fff 20%,#9fe9ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(90,220,255,.35))}
+.bignum span{font-size:17px;font-weight:700;color:#d8f3f5;line-height:1.2}
+.bignum small{display:block;color:var(--muted-fg);font-weight:400;font-size:14px}
+.notif{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;margin-top:4px;animation:bob 4s ease-in-out infinite}
+.notif img{width:38px;height:38px;border-radius:9px;flex:none}
+.notif .meta{font-size:12px;color:var(--muted-fg);display:flex;justify-content:space-between;gap:8px}
+.notif b{display:block;font-size:15px;margin-top:1px}
+.notif span.b{font-size:14px;color:#cfe6e8}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.feat{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.feat li{display:flex;gap:12px;align-items:center;padding:12px 14px}
+.feat i{font-style:normal;font-size:22px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,123,94,.16);flex:none}
+.feat b{display:block;font-size:16px}.feat span{font-size:13px;color:var(--muted-fg)}
+.sortbar{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted-fg)}
+.sortbar .seg button{font-size:12px}
+.viewtog{margin-left:auto;display:inline-flex;background:var(--muted);border-radius:10px;padding:3px}
+.viewtog button{width:32px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--muted-fg);display:grid;place-items:center}
+.viewtog button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.viewtog svg{width:16px;height:16px}
+.songs.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:4px}
+.card{position:relative;display:flex;flex-direction:column;text-align:left;padding:0;border:0;background:none;color:var(--fg);border-radius:16px;overflow:hidden;min-width:0}
+.card .cv{position:relative;aspect-ratio:4/5;border-radius:16px;background:var(--muted) center/cover no-repeat;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.card .cv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(4,14,20,.92))}
+.card .ct{position:absolute;left:10px;right:10px;bottom:10px;z-index:1;display:flex;flex-direction:column;gap:3px}
+.card .ct b{font-family:var(--f-display);font-weight:400;font-size:19px;line-height:1.05;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.card .ct span{font-size:12px;color:#cfe6e8;line-height:1.25}
+.card .tag{position:absolute;top:8px;left:8px;z-index:1;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(6,20,27,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card .tag.warn{color:var(--warn)}.card .tag.ok{color:var(--ok)}
+.card:active .cv{transform:scale(.98)}
+.cards .sethead{grid-column:1/-1;font-family:var(--f-display);font-size:20px;padding-top:10px}
+.cards .sethead:first-child{padding-top:0}
+.letter{font-family:var(--f-display);font-size:22px;color:var(--primary);padding:12px 0 2px}
+.status{padding:10px 0 0}
+.status .who-chip{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;background:rgba(255,255,255,.08);border-radius:999px;padding:3px 12px 3px 3px}
+.status .who-chip img{width:30px;height:30px;object-fit:contain}
+.status .big{font-size:40px}
+.status .n{font-family:var(--f-display);font-size:96px;line-height:.85;background:linear-gradient(180deg,#fff,#ffb36b 60%,#ff5fb6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.buzz{display:flex;gap:14px;align-items:center;padding:16px}
+.buzz .ic{font-size:26px;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#ff7b5e,#ff5fb6);flex:none}
+.buzz.on .ic{background:linear-gradient(135deg,#7fd8a9,#3fb5d1)}
+.buzz b{display:block;font-size:17px}
+.buzz span{font-size:13px;color:var(--muted-fg)}
+.buzz .grow{flex:1}
+@media (prefers-reduced-motion:reduce){.it,.dots i{transition:none}.cheer,.sheet,.sheet-bg,.notif,.bgv .glow,.bgv .rays{animation:none}}
+
+/* live page: the phone shell fills the screen */
+html,body{margin:0;min-height:100%}
+.phone{width:min(480px,100%);margin:0 auto;border:0;border-radius:0;min-height:100vh;min-height:100dvh;overflow:clip}
+@media (min-width:520px){.phone{border-left:1px solid var(--border);border-right:1px solid var(--border)}}
+.scr{padding-top:max(20px,env(safe-area-inset-top,0px))}
+.demo{background:rgba(243,197,107,.12);border:1px dashed rgba(243,197,107,.5);color:var(--warn);border-radius:12px;padding:8px 12px;font-size:13px}
+.howlink{margin-left:auto}
+.me{cursor:default}
+.seg{display:inline-flex;background:var(--muted);border-radius:10px;padding:3px}
+.seg button{background:transparent;border:0;padding:6px 10px;border-radius:8px;font-weight:700;font-size:12px;color:var(--muted-fg)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.lib-top .eyebrow,.lib-top .kicker{white-space:nowrap}
+.lib-top .me{min-width:0;margin-left:auto}.lib-top .me b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.howlink{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--border-strong);background:rgba(6,20,27,.5);color:var(--fg);font-weight:700;font-size:15px;padding:0;margin-left:auto}
+.q-row img.ph{opacity:.35}
+.pushnote{font-size:13px;color:var(--muted-fg);padding:10px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1 1 150px}
+.jellyb{background:linear-gradient(90deg,var(--pink),var(--primary));color:#2a0e07;border:0}
+.vote-fab{position:fixed;right:max(16px,calc(50% - 240px + 16px));bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:15;height:46px;padding:0 16px;border-radius:999px;border:0;background:linear-gradient(120deg,#ffd27a,#ff7b5e);color:#2a0e07;font-weight:700;font-size:15px;box-shadow:0 10px 26px rgba(0,0,0,.45);display:inline-flex;align-items:center;gap:6px}
+.vote-fab .dot{width:8px;height:8px;border-radius:50%;background:#2a0e07;animation:pulse 1.4s infinite}
+.vrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border);flex-wrap:wrap}
+.vrow img{width:36px;height:36px;object-fit:contain}
+.vrow .grow{flex:1 1 140px;min-width:0}
+.vrow .pl{font-family:var(--f-display);font-size:22px;width:30px;text-align:center}
 .shells{display:flex;gap:2px}
 .shells button{background:none;border:0;padding:4px 3px;font-size:24px;line-height:1;filter:grayscale(1);opacity:.35;transition:transform .12s}
 .shells button.on{filter:none;opacity:1}.shells button:active{transform:scale(1.25)}
-.podium .vrow b.pl{font-family:var(--f-display);font-weight:400;font-size:24px;width:34px;text-align:center}
-.jellyb{background:linear-gradient(90deg,var(--pink),var(--coral));border:0;color:#2a0e07}
 </style>
 </head>
 <body>
-<div class="wrap gut">
-  <header class="hero"><img src="icon.svg" alt=""><div><h1 id="roomName">Reef Float Karaoke</h1><div class="sub" id="roomSub">Sea-creature songs on the front-yard reef</div></div></header>
-  <div class="demo" id="demoNote" hidden>Demo mode: requests stay on this device until the reef's server is connected.</div>
-  <section class="banner" id="banner"><h2 id="bTitle">Song requests are open</h2><p id="bText"></p></section>
+<div class="phone" id="phone" data-scr="s-welcome">
+  <div class="bgv" aria-hidden="true"><video id="bgVid" src="bg/reef-a.mp4" poster="bg/reef-a.jpg" autoplay muted loop playsinline preload="auto"></video><div class="rays"></div><div class="glow"></div><div class="veil"></div></div>
 
-  <section id="cheer" class="cheer" hidden aria-live="assertive"></section>
-  <section id="spot" class="spot" hidden></section>
-  <section id="pushBox" class="pushbox" hidden></section>
-  <section id="contestBox" class="card contest" hidden></section>
-
-  <div class="me"><div class="field"><label for="name">Your name (shown on the big screen when it's your turn)</label><input class="in" id="name" maxlength="40" autocomplete="nickname" placeholder="Your name, or Mandy &amp; Joe for a duet"></div></div>
-
-  <section id="queueBox" hidden>
-    <div class="cat-h">Up next on the reef</div>
-    <div class="list" id="qList"></div>
+  <!-- 1 welcome and the three-slide walkthrough -->
+  <section class="scr" id="s-welcome" hidden>
+    <div class="brand"><img src="icon.svg" alt=""><b id="roomName">Reef Float Karaoke</b><span class="mode" id="modePill"></span></div>
+    <div class="demo" id="demoNote" hidden>Practice mode: sign-ups stay on this phone until the reef’s server is connected.</div>
+    <div class="slides" id="slides">
+      <article class="slide"><div class="art"></div>
+        <span class="kicker">Front-yard karaoke</span>
+        <h2>Karaoke, but make it <span class="hl">fishy</span>.</h2>
+        <p>Songs you already know, rewritten for the sea. Same tunes, <span class="hl">underwater</span> words.</p>
+        <div class="bignum"><b id="fSongs">90</b><span>songs to choose from<small>and the writers' room keeps adding more</small></span></div>
+      </article>
+      <article class="slide" id="slide2"></article>
+      <article class="slide" id="slide3"></article>
+    </div>
+    <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+    <div class="cta-bar"><button class="btn primary" id="go" type="button">Let's go</button><button class="link" id="goodBtn" type="button">Good to know before you sing</button></div>
   </section>
 
-  <div class="sticky">
-    <input class="in" id="q" type="search" placeholder="Search songs, artists or originals" autocomplete="off" aria-label="Search songs">
-    <div class="cats" id="cats"></div>
-  </div>
-  <div id="songs"></div>
-
-  <section class="card" style="margin-top:22px">
-    <h3 style="font-size:22px">Don't see your song?</h3>
-    <p class="m" style="margin:6px 0 0">Ask for it and we'll try to add it, with a sea-creature twist. Got an idea for a theme? Tell us.</p>
-    <div class="row2" style="justify-content:flex-start"><button class="btn" id="newBtn" type="button">Request a new song</button></div>
+  <!-- 2 who are you -->
+  <section class="scr" id="s-who" hidden>
+    <span class="eyebrow">Step 1 of 2</span>
+    <h2 class="title">Who's <span class="hl">singing</span>?</h2>
+    <div class="field"><label for="nm">Your name, or names if you're singing together</label><input class="in name-in" id="nm" maxlength="40" autocomplete="nickname" placeholder="Mandy, or Mandy &amp; Joe"></div>
+    <p class="hint" id="whyAv"></p>
+    <div class="car" id="car" aria-label="Choose your creature"></div>
+    <div class="who" id="who" aria-live="polite"></div>
+    <div class="ctrl"><button class="btn icon outline" id="prev" type="button" aria-label="Previous creature">&#8249;</button><button class="btn outline" id="spin" type="button">Spin</button><button class="btn icon outline" id="next" type="button" aria-label="Next creature">&#8250;</button></div>
+    <div class="cta-bar"><button class="btn primary" id="saveAv" type="button">That's me!</button></div>
   </section>
-  <p class="foot">Be kind: names and requests go up on a big screen in front of the whole street.</p>
+
+  <!-- 3 library -->
+  <section class="scr" id="s-lib" hidden>
+    <div class="lib-head">
+      <div class="lib-top"><span class="eyebrow" id="libStep">Step 2 of 2</span><button class="howlink" id="howBtn" type="button" aria-label="How it works">?</button><div class="me" id="meChip" style="margin-left:0"></div></div>
+      <h2 class="title" id="libTitle">Pick your <span class="hl">song</span></h2>
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="in" id="q" type="search" placeholder="Search songs or the original" aria-label="Search songs" autocomplete="off"></div>
+      <div class="sortbar"><span>Sort</span><span class="seg" role="group" aria-label="Sort songs" id="sortSeg"><button type="button" data-sort="set" aria-pressed="true">Sets</button><button type="button" data-sort="title" aria-pressed="false">Parody</button><button type="button" data-sort="orig" aria-pressed="false">Original</button><button type="button" data-sort="artist" aria-pressed="false">Artist</button></span>
+        <span class="viewtog" role="group" aria-label="View"><button type="button" data-view="cards" aria-pressed="true" aria-label="Cards"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button><button type="button" data-view="list" aria-pressed="false" aria-label="List"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></span></div>
+      <div class="cats" id="cats"></div>
+    </div>
+    <div class="songs" id="songs"></div>
+    <div class="cta-bar"><button class="btn outline" id="newReq" type="button">Don't see it? Request a new song</button></div>
+  </section>
+
+  <!-- 4 in line -->
+  <section class="scr" id="s-line" hidden>
+    <div class="lib-top"><span class="kicker" id="lineKick">Signed up</span><div class="me" id="meChip2"></div></div>
+    <div class="demo" id="demoNote2" hidden>Practice mode: this sign-up stays on this phone until the reef’s server is connected.</div>
+    <div id="cheer" aria-live="assertive"></div>
+    <div class="spot" id="spot"></div>
+    <div id="pushArea"></div>
+    <h3 class="kicker" id="lineupH" style="margin-top:6px">The lineup</h3>
+    <div class="q" id="queue"></div>
+    <div class="cta-bar" id="lineBar"><div class="acts"><button class="btn outline" id="another" type="button">Change song</button><button class="btn ghost" id="cold" type="button">🥶 Cold feet</button></div></div>
+  </section>
+
+  <!-- 4b request sent (no show running) -->
+  <section class="scr" id="s-sent" hidden>
+    <div class="lib-top"><span class="kicker">Requests</span><div class="me" id="meChip3"></div></div>
+    <div class="status"><div class="big" id="sentBig">Request <span class="hl">sent</span>!</div><div class="m" id="sentText"></div></div>
+    <ul class="ticks" id="sentNext"></ul>
+    <div class="cta-bar"><button class="btn primary" id="more" type="button">Request another</button></div>
+  </section>
+
+  <button class="vote-fab" id="voteFab" type="button" hidden><span class="dot"></span><span id="voteFabT">Rate the singers 🐚</span></button>
+  <div class="sheet-bg" id="sheetBg" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+  <div class="toast" id="toast" hidden role="status"></div>
 </div>
-
-<div class="sheet-bg" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
-  <h3 id="shTitle"></h3><p class="m" id="shSub" style="margin:4px 0 0"></p>
-  <div id="shBody"></div>
-  <div class="row2"><button class="btn ghost" id="shCancel" type="button">Cancel</button><button class="btn primary" id="shGo" type="button"></button></div>
-</div></div>
 
 <script src="catalog.js"></script>
 <script src="filter.js"></script>
 <script src="event-config.js"></script>
 <script src="actions.js"></script>
 <script src="cheers.js"></script>
+<script src="avatars.js"></script>
 <script src="event-core.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CAT=window.REEF_CATALOG||[];
+const LSX={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const CAT=window.REEF_CATALOG||[], AV=reefAvatarList();
+let S=EV.state;                    /* what the reef's server says */
+const U={view:'cards',sort:'set',cat:'All',name:'',av:null,song:null,edits:{},theme:'',editI:null,thanked:null};  /* this phone's choices */
 let TH=[];
-function toast(m,bad){const d=document.createElement('div');d.className='toast'+(bad?' bad':'');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
-try{$('name').value=localStorage.getItem('reefev:name')||''}catch(e){}
-$('name').addEventListener('change',()=>{try{localStorage.setItem('reefev:name',$('name').value.trim())}catch(e){}});
-$('demoNote').hidden=!EV.isDemo;
-let S=EV.state,catSel='All';
-const titleOf=k=>{const c=CAT.find(x=>x.k===k);if(c)return c.title;const r=(S.remixes||[]).find(x=>'remix:'+x.id===k);return r?r.title:k};
-function songsList(){const base=CAT.map(c=>({...c}));(S.remixes||[]).forEach(r=>{const b=CAT.find(c=>c.k===r.base);if(b)base.push({k:'remix:'+r.id,title:r.title,orig:b.orig,artist:b.artist,cat:'Remixes',th:b.th})});return base}
-function renderCats(){const cats=['All',...new Set(songsList().map(s=>s.cat))];$('cats').innerHTML=cats.map(c=>`<button class="tab" type="button" aria-selected="${c===catSel}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
-$('cats').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;catSel=b.dataset.c;renderCats();renderSongs()});
-function renderSongs(){const q=$('q').value.trim().toLowerCase();const ev=S.mode==='event';
-  const list=songsList().filter(s=>(catSel==='All'||s.cat===catSel)&&(!q||(s.title+' '+s.orig+' '+s.artist).toLowerCase().includes(q)));
-  let h='',last='';
-  list.forEach(s=>{if(s.cat!==last){h+=`<div class="cat-h">${esc(s.cat)}</div>`;last=s.cat}
-    const th=TH.length&&s.th!=null?TH[s.th%TH.length]:'';
-    h+=`<div class="song" style="margin-bottom:8px"><div class="thumb" style="${th?`background-image:url('${th}')`:''}"></div><div class="grow"><div class="t">${esc(s.title)}</div><div class="s">${s.straight?'Sung as written':'To '+esc(s.orig)}${s.artist?' · '+esc(s.artist):''}</div></div>${ev&&(S.nixed||{})[s.k]?'<span class="pill warn">Taking a break tonight</span>':`<button class="btn ${ev?'primary':''} small" type="button" data-k="${esc(s.k)}">${ev?'Sing this':'Request'}</button>`}</div>`});
-  $('songs').innerHTML=h||'<p class="empty">No songs match. Request it below!</p>'}
-$('q').addEventListener('input',renderSongs);
-$('songs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;S.mode==='event'?askSing(k):askRequest(k)});
-$('newBtn').onclick=()=>askNew();
+U.name=LSX.get('reefev:name')||'';U.av=reefAvatarById(LSX.get('reefev:av')||'')||null;
+const live=()=>S.mode==='event';
+const mineId=()=>{const m=LSX.get('reefev:mine'),ev=LSX.get('reefev:mineEv');return m&&(!S.eventId||!ev||ev===S.eventId)?m:null};
+const avOf=id=>reefAvatarById(id||'')||null;
+const avFile=a=>a?a.file:'icon.svg';
+const singerTitle=(name,a)=>a?reefAvatarTitle(name,a):name;
+function toast(t,bad){const el=$('toast');el.textContent=t;el.className='toast'+(bad?' bad':'');el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
+$('demoNote').hidden=$('demoNote2').hidden=!EV.isDemo;
 
-let onGo=null;
-function sheet(title,sub,body,go,fn){$('shCancel').textContent='Cancel';$('shTitle').textContent=title;$('shSub').textContent=sub||'';$('shBody').innerHTML=body;$('shGo').textContent=go;onGo=fn;$('sheet').hidden=false;const f=$('shBody').querySelector('input');if(f)setTimeout(()=>f.focus(),50)}
-$('shCancel').onclick=()=>{$('sheet').hidden=true};
-$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').hidden=true});
-$('shGo').onclick=async()=>{if(!onGo)return;$('shGo').disabled=true;try{await onGo()}finally{$('shGo').disabled=false}};
-const nameField=()=>`<div class="field"><label for="shName">Your name</label><input class="in" id="shName" maxlength="40" value="${esc($('name').value)}" placeholder="First name or stage name"></div>`;
-const takeName=()=>{const n=($('shName')||{}).value||'';$('name').value=n.trim();try{localStorage.setItem('reefev:name',n.trim())}catch(e){}return n.trim()};
+/* ---------- songs: the library plus any remixes the DJ has saved ---------- */
+function songsList(){const base=CAT.slice();(S.remixes||[]).forEach(r=>{const b=CAT.find(c=>c.k===r.base);if(b)base.push({k:'remix:'+r.id,title:r.title,orig:b.orig,artist:b.artist,cat:'Remixes',th:b.th,lines:(r.lines||[]).map(t=>({sec:'',text:t}))})});return base}
+const findSongK=k=>songsList().find(s=>s.k===k);
+const nixed=k=>live()&&!!(S.nixed||{})[k];
+
+/* ---------- screens ---------- */
+const SCREENS=['s-welcome','s-who','s-lib','s-line','s-sent'];
+function go(id){SCREENS.forEach(s=>$(s).hidden=s!==id);$('phone').dataset.scr=id;setBg(id);closeSheet();window.scrollTo({top:0});renderVoteFab()}
+const cur=()=>SCREENS.find(s=>!$(s).hidden);
+function enter(id){if(id==='s-who')initWho();if(id==='s-lib')renderLib();if(id==='s-line')renderLine();if(id==='s-sent')renderSent();if(id==='s-welcome')renderWelcome();go(id)}
+
+/* ---------- background video, a different reef per screen ---------- */
+const BG={'s-welcome':'reef-a','s-who':'reef-a','s-lib':'reef-c','s-line':'reef-b','s-sent':'reef-b'};
+const vid=$('bgVid');const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setBg(id){const n=BG[id]||'reef-a';if(vid.dataset.n===n)return;vid.dataset.n=n;vid.style.opacity=0;
+  setTimeout(()=>{vid.poster='bg/'+n+'.jpg';vid.src='bg/'+n+'.mp4';if(still)vid.pause();else vid.play().catch(()=>{});vid.style.opacity=1},300)}
+if(still)vid.removeAttribute('autoplay');
+let px=0,py=0;const par=()=>{vid.style.setProperty('--px',px+'px');vid.style.setProperty('--py',py+'px')};
+window.addEventListener('scroll',()=>{if(still)return;py=Math.max(-60,-window.scrollY*.12);par()},{passive:true});
+
+/* ---------- welcome walkthrough ---------- */
+function renderWelcome(){const lv=live();
+  if(S.room&&S.room.code!=='main')$('roomName').textContent=S.room.name;
+  $('modePill').className='mode'+(lv?' live':'');$('modePill').textContent=lv?'The show is live':'Taking requests for the next show';
+  $('fSongs').textContent=songsList().length;
+  $('slide2').innerHTML=lv?`<div class="art"></div><span class="kicker">How it works</span><h2>Sign up, then <span class="hl">go mingle</span>.</h2>
+      <p>Pick a song and get back to the party. This page buzzes you when you're two songs away.</p>
+      <div class="notif glass"><img src="icon.svg" alt=""><div style="flex:1;min-width:0"><div class="meta"><span>REEF FLOAT KARAOKE</span><span>now</span></div><b>🐠 Two songs till showtime!</b><span class="b">Warm up those gills. Your song is almost here.</span></div></div>`
+    :`<div class="art"></div><span class="kicker">Before the show</span><h2>Request it now, <span class="hl">sing it</span> on show night.</h2>
+      <p>Tell us what you want to hear and how fishy you want it. On show night, come back here to sign up.</p>`;
+  $('slide3').innerHTML=`<div class="art"></div><span class="kicker">Your turn, your way</span><h2>Make it <span class="hl">yours</span>.</h2>
+    <ul class="feat">${(lv?[['✏️','Swap a line','Change any lyric for your turn. Keep it family friendly.'],['🪼','Play while you wait','Jelly Drift keeps you busy until you’re up.'],['🌊','Wish for a new song','We can\'t add it tonight, but it could be ready next time.']]
+      :[['🎛️','Ask for a remix','Pick a song, give us a theme, we write a new version.'],['🌊','Wish for a new song','Tell us what\'s missing and we\'ll try to build it.'],['🔔','Show night','Sign up from your phone and this page tells you when it\'s your turn.']])
+      .map(([i,b,s])=>`<li class="glass"><i>${i}</i><div><b>${b}</b><span>${s}</span></div></li>`).join('')}</ul>`;
+  $('go').textContent=U.name&&U.av?'Back to the songs':'Let\'s go'}
+$('go').onclick=()=>{LSX.set('reefev:seen','1');enter(U.name&&U.av?'s-lib':'s-who')};
+const slides=$('slides'),dots=[...$('dots').children];
+slides.addEventListener('scroll',()=>{const i=Math.round(slides.scrollLeft/slides.clientWidth);dots.forEach((d,j)=>d.classList.toggle('on',j===i));if(!still){px=-(slides.scrollLeft/slides.clientWidth)*22;par()}},{passive:true});
+dots.forEach((d,j)=>d.onclick=()=>slides.scrollTo({left:j*slides.clientWidth,behavior:'smooth'}));
+$('goodBtn').onclick=()=>openSheet(`<h3>Good to know</h3><ul class="ticks" style="gap:14px">
+  <li>Brand new songs can't be added tonight. Each one takes a few days to build, so new requests are for next time.</li>
+  <li>Names and lyrics go up on a big screen in front of the street, so keep them family friendly. A word filter blocks the rest.</li>
+  <li>One song in line at a time per phone, so everyone gets a turn.</li></ul>
+  <button class="btn primary" type="button" id="gotIt">Got it</button>`,()=>$('gotIt').onclick=closeSheet);
+$('howBtn').onclick=()=>enter('s-welcome');
+
+/* ---------- drawer ---------- */
+function openSheet(html,after){$('sheet').innerHTML=html;$('sheetBg').hidden=false;if(after)after()}
+function closeSheet(){$('sheetBg').hidden=true;editing=false;U.editI=null}
+$('sheetBg').onclick=e=>{if(e.target===$('sheetBg'))closeSheet()};
+(()=>{let y0=null;const sh=$('sheet');
+  sh.addEventListener('pointerdown',e=>{if(sh.scrollTop>0||e.target.closest('input,button,a,.lyr'))return;y0=e.clientY});
+  sh.addEventListener('pointermove',e=>{if(y0==null)return;sh.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`});
+  const end=e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;sh.style.transform='';if(dy>90)closeSheet()};
+  sh.addEventListener('pointerup',end);sh.addEventListener('pointercancel',()=>{y0=null;sh.style.transform=''})})();
+
+/* ---------- creature picker ---------- */
+const car=$('car');AV.forEach(a=>{const d=document.createElement('div');d.className='it';d.innerHTML='<img src="'+a.file+'" alt="">';car.appendChild(d)});
+const items=[...car.children];let idx=0,picked=false,key=null,spinning=false,sx=null,moved=0;
+function layout(){const n=AV.length;items.forEach((el,i)=>{let d=i-idx;if(d>n/2)d-=n;if(d<-n/2)d+=n;const ad=Math.abs(d);
+  if(ad>2){el.style.opacity=0;el.style.transform='translateX('+(Math.sign(d)*260)+'%) translateZ(-480px) rotateY('+(-Math.sign(d)*60)+'deg)';return}
+  el.style.opacity=[1,.5,.18][ad];el.style.filter=ad?'saturate(.7) brightness(.8)':'none';
+  el.style.transform='translateX('+(d*(ad>1?92:105))+'%) translateZ('+(-ad*150)+'px) rotateY('+(-d*32)+'deg)'})}
+function show(i){idx=(i+AV.length)%AV.length;layout();$('who').textContent=$('nm').value.trim()?reefAvatarTitle($('nm').value,AV[idx]):AV[idx].creature}
+const sk=n=>(n||'').trim().toLowerCase().replace(/[^a-z]/g,'').slice(0,2)+(reefIsGroup(n)?'+':'');
+function fromName(force){const n=$('nm').value;if(picked&&!force){show(idx);return}if(!force&&sk(n)===key){show(idx);return}
+  key=sk(n);const a=reefAvatar(n);const i=AV.findIndex(x=>x.id===a.id);
+  $('whyAv').className='hint';$('whyAv').textContent=!n.trim()?'Type your name and we\'ll find your creature.':reefIsGroup(n)?'Singing together? Love it. You\'ll be called up as one act. Swipe to pick your crew\'s creature.':(a.tier==='alliteration'?'Same first letter as you. Not feeling it? Swipe for another.':'Here\'s a random one. Swipe or spin for another.');show(i<0?0:i)}
+function initWho(){$('nm').value=U.name;if(U.av){picked=true;key=sk(U.name);$('whyAv').textContent='';show(Math.max(0,AV.findIndex(a=>a.id===U.av.id)))}else{picked=false;fromName(true)}}
+const manual=f=>()=>{picked=true;$('whyAv').textContent='';f()};
+$('nm').addEventListener('input',()=>fromName());
+$('prev').onclick=manual(()=>show(idx-1));$('next').onclick=manual(()=>show(idx+1));
+$('spin').onclick=()=>{if(spinning)return;spinning=true;picked=true;$('whyAv').textContent='';
+  if(still){show(idx+1+Math.floor(Math.random()*(AV.length-1)));spinning=false;return}
+  let st=16+Math.floor(Math.random()*AV.length/2),d=45;car.classList.add('fast');
+  const tick=()=>{show(idx+1);if(--st>0){d*=1.13;if(d>150)car.classList.remove('fast');setTimeout(tick,d)}else{car.classList.remove('fast');spinning=false}};tick()};
+car.addEventListener('pointerdown',e=>{sx=e.clientX;moved=0;car.setPointerCapture(e.pointerId)});
+car.addEventListener('pointermove',e=>{if(sx==null)return;const dx=e.clientX-sx;if(Math.abs(dx)>50){picked=true;$('whyAv').textContent='';show(idx+(dx<0?1:-1));sx=e.clientX;moved++}});
+car.addEventListener('pointerup',()=>{sx=null});
+function saveAv(){const n=$('nm').value.trim().replace(/\s+/g,' ');
+  if(!n){$('whyAv').className='hint err';$('whyAv').textContent='Add your name first.';$('nm').focus();return}
+  if(!ReefFilter.clean(n)){$('whyAv').className='hint err';$('whyAv').textContent='Let\'s keep it family friendly. Try another name.';return}
+  if(spinning)return;U.name=n;U.av=AV[idx];LSX.set('reefev:name',n);LSX.set('reefev:av',U.av.id);
+  enter(mineId()&&live()?'s-line':'s-lib')}
+$('saveAv').onclick=saveAv;$('nm').addEventListener('keydown',e=>{if(e.key==='Enter')saveAv()});
+car.addEventListener('click',()=>{if(!moved)return});
+
+/* ---------- library ---------- */
+function chip(id){const el=$(id);if(!U.av){el.innerHTML='';return}el.innerHTML=`<img src="${U.av.file}" alt=""><b>${esc(singerTitle(U.name,U.av))}</b><button type="button" data-change>Change</button>`}
+document.addEventListener('click',e=>{if(e.target.closest('[data-change]'))enter('s-who')});
+const thumb=s=>{if(!TH.length)return '';if(s.th!=null)return TH[s.th%TH.length];let h=0;for(const c of s.k)h=(h*31+c.charCodeAt(0))>>>0;return TH[h%TH.length]};
+function renderLib(){chip('meChip');const lv=live();
+  $('libStep').textContent=mineId()&&lv?'Pick a new song':'Step 2 of 2';
+  $('libTitle').innerHTML=lv?'Pick your <span class="hl">song</span>':'What should we <span class="hl">sing</span>?';
+  const ALL=songsList();
+  const sets=[...new Set(ALL.filter(c=>!c.straight).map(c=>c.cat))];
+  const cats=['All',...sets,...(ALL.some(c=>c.straight)?['Sung straight']:[])];
+  $('cats').innerHTML=cats.map(c=>`<button class="tab" type="button" aria-selected="${c===U.cat}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  $('cats').hidden=U.sort!=='set';
+  const inCat=s=>U.cat==='All'||(U.cat==='Sung straight'?s.straight:s.cat===U.cat);
+  const sub0=s=>s.straight?'Sung as written':'To '+esc(s.orig);
+  const lab=s=>U.sort==='orig'&&!s.straight?[esc(s.orig),'Sing it as <i>'+esc(s.title)+'</i>'+(s.artist?' · '+esc(s.artist):'')]
+    :U.sort==='artist'&&s.artist?[esc(s.artist),(s.straight?esc(s.title):esc(s.orig)+' → <i>'+esc(s.title)+'</i>')]
+    :[esc(s.title),sub0(s)+(s.artist?' · '+esc(s.artist):'')];
+  const skey=s=>(U.sort==='title'?s.title:U.sort==='orig'?(s.straight?s.title:s.orig):s.artist||'').replace(/^(the|a)\s+/i,'').replace(/^[^a-z0-9]+/i,'');
+  let list=ALL.filter(s=>(U.sort!=='set'||inCat(s))&&(!q||(s.title+' '+s.orig+' '+s.artist).toLowerCase().includes(q)));
+  if(U.sort!=='set')list=list.slice().sort((a,b)=>skey(a).localeCompare(skey(b)));
+  document.querySelectorAll('.viewtog button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===U.view));
+  $('songs').className='songs'+(U.view==='cards'?' cards':'');
+  const empty='<p class="empty">No songs match. Request it below!</p>';
+  if(U.view==='cards'){let lastC='';
+    $('songs').innerHTML=list.map(s=>{const th=thumb(s);let h='';const c=s.straight?'Sung straight':s.cat;
+      if(U.sort==='set'&&U.cat==='All'&&c!==lastC){lastC=c;h=`<div class="sethead">${esc(c)}</div>`}
+      const tag=nixed(s.k)?'<span class="tag warn">Taking a break</span>':s.k.startsWith('remix:')?'<span class="tag ok">Remix</span>':'';
+      return h+`<button class="card" type="button" data-k="${esc(s.k)}"><div class="cv" style="${th?`background-image:url('${th}')`:''}">${tag}<div class="ct"><b>${lab(s)[0]}</b><span>${U.sort==='set'?sub0(s):lab(s)[1]}</span></div></div></button>`}).join('')||empty;
+    return}
+  let lastL='';
+  $('songs').innerHTML=list.map(s=>{let h='';if(U.sort!=='set'){const L=(skey(s)[0]||'#').toUpperCase();if(L!==lastL){lastL=L;h=`<div class="letter">${/[A-Z]/.test(L)?L:'#'}</div>`}}
+    const th=thumb(s);return h+`<button class="song" type="button" data-k="${esc(s.k)}"><div class="thumb" style="${th?`background-image:url('${th}')`:''}"></div><div class="grow"><div class="t">${lab(s)[0]}</div><div class="s">${lab(s)[1]}</div>${nixed(s.k)?'<span class="pill warn">Taking a break tonight</span>':''}</div></button>`}).join('')||empty}
+$('cats').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;U.cat=b.dataset.cat;renderLib()};
+$('q').oninput=renderLib;
+$('sortSeg').onclick=e=>{const b=e.target.closest('[data-sort]');if(!b)return;U.sort=b.dataset.sort;U.view=U.sort==='set'?'cards':'list';[...$('sortSeg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderLib()};
+document.querySelector('.viewtog').onclick=e=>{const b=e.target.closest('[data-view]');if(!b)return;U.view=b.dataset.view;renderLib()};
+$('songs').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const s=findSongK(b.dataset.k);if(!s)return;if(!U.song||U.song.k!==s.k){U.edits={};U.theme=''}U.song=s;U.repeat=null;openSong()};
+
+/* ---------- song drawer: lyrics, line swaps, sign up ---------- */
+let editing=false,errs={};
+function lyricHTML(s){if(s.straight)return '<p class="m" style="margin:0">Sung with the original lyrics. They show up on the big screen, so you don\'t need to know them by heart.</p>';
+  if(!s.lines||!s.lines.length)return '<p class="m" style="margin:0">The words show up on the big screen when it\'s your turn.</p>';
+  let h='',sec=null;s.lines.forEach((l,i)=>{if(l.sec&&l.sec!==sec){sec=l.sec;h+=`<div class="sec">${esc(sec)}</div>`}
+    const txt=U.edits[i]??l.text;
+    if(editing&&U.editI===i)h+=`<div class="ln"><input id="lnIn" value="${esc(txt)}" maxlength="${Math.max(40,l.text.length+15)}" aria-label="Edit line"></div>`+(errs[i]?`<div class="lnerr">${errs[i]}</div>`:'');
+    else h+=`<button type="button" class="ln${U.edits[i]!=null?' changed':''}" data-i="${i}" ${editing?'':'tabindex="-1"'}>${esc(txt)}</button>`+(errs[i]?`<div class="lnerr">${errs[i]}</div>`:'')});return h}
+function openSong(){const s=U.song;const nEd=Object.keys(U.edits).length;const lv=live();const canEdit=lv&&!s.straight&&s.lines&&s.lines.length;
+  const inLine=!!(mineId()&&lv);
+  openSheet(`<div><h3>${esc(s.title)}</h3><div class="m">${s.straight?'Sung as written':'To the tune of '+esc(s.orig)}${s.artist?' · '+esc(s.artist):''}</div></div>
+   ${editing?'<p class="m" style="margin:0">Tap a line to change it for your turn only. Keep it about the same length so it fits the music. The DJ gives changed lines a quick look before you go on.</p>':''}
+   <div class="lyr ${editing?'editing':''}" id="lyr">${lyricHTML(s)}</div>
+   ${nEd&&!editing?`<span class="pill ok">${nEd} line${nEd>1?'s':''} changed for your turn</span>`:''}
+   ${!lv&&!s.straight&&!editing?`<div class="field" style="margin:0"><label for="theme">Want a remix? Add a theme (optional)</label><input class="in" id="theme" maxlength="60" placeholder="e.g. make it about otters" value="${esc(U.theme)}"></div>`:''}
+   <div class="acts">${editing?'<button class="btn" id="doneEd" type="button">Done</button>'
+     :nixed(s.k)?'<p class="m" style="margin:0">This one is taking a break tonight after a lot of encores. Pick another, or request it for next time.</p>'
+     :U.repeat?`<p style="margin:0"><b>Heads up!</b> ${esc(U.repeat)} The same song twice that close can drag.</p><button class="btn" id="pickOther" type="button">Pick another</button><button class="btn primary" id="anyway" type="button">Sing it anyway</button>`
+     :`${canEdit?'<button class="btn" id="editBtn" type="button">Change a line</button>':''}<button class="btn primary" id="pick" type="button">${lv?(inLine?'Switch to this song':'Sing this'):'Request this'}</button>`}</div>`,()=>{
+  const L=$('lyr');L.onclick=e=>{const b=e.target.closest('[data-i]');if(!b||!editing)return;commitLine();U.editI=+b.dataset.i;openSong();const inp=$('lnIn');if(inp){inp.focus();inp.select()}};
+  const inp=$('lnIn');if(inp)inp.onkeydown=e=>{if(e.key==='Enter'){commitLine();U.editI=null;openSong()}if(e.key==='Escape'){U.editI=null;openSong()}};
+  $('editBtn')&&($('editBtn').onclick=()=>{editing=true;U.editI=null;openSong()});
+  $('doneEd')&&($('doneEd').onclick=()=>{commitLine();if(Object.keys(errs).length){openSong();return}editing=false;U.editI=null;openSong()});
+  $('theme')&&($('theme').oninput=e=>U.theme=e.target.value);
+  $('pick')&&($('pick').onclick=()=>pickSong(false));
+  $('pickOther')&&($('pickOther').onclick=()=>{U.repeat=null;closeSheet()});
+  $('anyway')&&($('anyway').onclick=()=>pickSong(true))})}
+function commitLine(){const inp=$('lnIn');if(!inp||U.editI==null)return;const i=U.editI,orig=U.song.lines[i].text,v=inp.value.replace(/\s+/g,' ').trim();
+  delete errs[i];
+  if(!v||v===orig){delete U.edits[i];return}
+  if(!ReefFilter.clean(v)){errs[i]='That word isn\'t allowed on the reef. Try something else.';return}
+  if(v.length>orig.length+15){errs[i]='A bit long to fit the music. Trim it down.';return}
+  U.edits[i]=v}
 const repeatMsg=(rep,t)=>rep.sung?(rep.gap===1?t+' was the last song sung.':t+' was sung just '+rep.gap+' songs ago.')
   :(rep.gap===1?t+' is already the song right before you.':t+' is already coming up, '+rep.gap+' songs before you.');
-function askSing(k){sheet('Sing '+titleOf(k)+'?','You’ll get a heads-up here when you’re next.',nameField(),'Add me to the line',async()=>{
-  const nm=takeName();const r=await EV.call('queue',{k,title:titleOf(k),name:nm});
-  if(!r.ok&&r.repeat){sheet('Heads up!',repeatMsg(r.repeat,titleOf(k))+' The same song twice that close can drag. Want to pick another?','','Sing it anyway',()=>askSingNow(k,nm));$('shCancel').textContent='Pick another';return}
-  if(!r.ok){toast(r.msg||'Couldn’t add you.',true);return}
-  unlockSound();try{localStorage.setItem('reefev:mine',r.id);localStorage.setItem('reefev:mineEv',S.eventId||'')}catch(e){}$('sheet').hidden=true;renderQueue();toast('You’re in line! Waiting for the DJ to approve.')})}
-async function askSingNow(k,nm){const r=await EV.call('queue',{k,title:titleOf(k),name:nm,anyway:true});
-  if(!r.ok){toast(r.msg||'Couldn’t add you.',true);return}
-  $('sheet').hidden=true;unlockSound();try{localStorage.setItem('reefev:mine',r.id);localStorage.setItem('reefev:mineEv',S.eventId||'')}catch(e){}renderQueue();toast('You’re in line! Waiting for the DJ to approve.')}
-function askRequest(k){sheet('Request '+titleOf(k),'Want a fresh parody of this one? Add a theme (optional).',nameField()+`<div class="field"><label for="shTheme">Theme idea (optional)</label><input class="in" id="shTheme" maxlength="60" placeholder="e.g. make it about otters"></div>`,'Send request',async()=>{
-  const r=await EV.call('request',{type:'library',k,title:titleOf(k),theme:$('shTheme').value,name:takeName()});if(!r.ok){toast(r.msg||'Couldn’t send that.',true);return}
-  $('sheet').hidden=true;toast('Request sent. Thanks!')})}
-function askNew(){sheet('Request a new song','We’ll try to add it, sea creatures and all.',`<div class="field"><label for="shSong">Song</label><input class="in" id="shSong" maxlength="60" placeholder="Song title"></div><div class="field"><label for="shArtist">Artist</label><input class="in" id="shArtist" maxlength="40" placeholder="Who sings it"></div><div class="field"><label for="shTheme">Theme idea (optional)</label><input class="in" id="shTheme" maxlength="60" placeholder="e.g. a jellyfish who can't dance"></div>`+nameField(),'Send request',async()=>{
-  const r=await EV.call('request',{type:'new',title:$('shSong').value,artist:$('shArtist').value,theme:$('shTheme').value,name:takeName()});if(!r.ok){toast(r.msg||'Couldn’t send that.',true);return}
-  $('sheet').hidden=true;toast('Got it! We’ll see what we can do.')})}
+let busy=false;
+async function pickSong(anyway){if(busy)return;const s=U.song;
+  if(!U.name||!U.av){closeSheet();enter('s-who');return}
+  if(!live()){const th=U.theme.trim();if(th&&!ReefFilter.clean(th)){toast('Let\'s keep the theme family friendly.',true);return}
+    busy=true;const r=await EV.call('request',{type:'library',k:s.k,title:s.title,theme:th,name:U.name});busy=false;
+    if(r.ok===false){toast(r.msg||'Couldn’t send that.',true);return}enter('s-sent');return}
+  busy=true;
+  /* switching songs: give up the old spot first */
+  const old=mineId();if(old){const me=S.queue.find(q=>q.id===old);if(me&&['pending','approved','up'].includes(me.status)){const c=await EV.call('cancelMine',{id:old});if(c.ok===false){busy=false;toast('Couldn’t switch songs. Find the DJ!',true);return}}clearMine(true)}
+  const r=await EV.call('queue',{k:s.k,title:s.title,name:U.name,av:U.av.id,edits:Object.keys(U.edits).length?U.edits:null,anyway:!!anyway});busy=false;
+  if(r.ok===false&&r.repeat){U.repeat=repeatMsg(r.repeat,s.title);openSong();return}
+  if(r.ok===false){toast(r.msg||'Couldn’t add you.',true);return}
+  unlockSound();LSX.set('reefev:mine',r.id);LSX.set('reefev:mineEv',S.eventId||'');LSX.set('reefev:mineSong',s.k);
+  U.repeat=null;U.thanked=null;lastStage=null;enter('s-line');toast('You’re in line! Waiting for the DJ to approve.')}
 
-function renderBanner(){const ev=S.mode==='event';if(S.room&&S.room.code!=='main'){$('roomName').textContent=S.room.name;$('roomSub').textContent='Reef Float Karaoke · room '+S.room.code}$('banner').classList.toggle('live',ev);
-  $('bTitle').textContent=ev?'The show is live!':'Song requests are open';
-  $('bText').textContent=ev?'Pick a song, add your name, and the DJ will call you up. Your name goes on the big screen.':'Tell us what you want to hear at the next show. Ask for a library song, a new theme, or a song we don’t have yet.'}
-const LSX={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-let lastStage=null,actx=null,coldArm=0,titleT=null,wl=null;
+/* ---------- new song request ---------- */
+$('newReq').onclick=()=>openSheet(`<h3>Request a new song</h3><p class="m" style="margin:0">New songs take a few days to build (music, timing and a fresh sea-creature parody), so this one is for next time.</p>
+  <div class="field" style="margin:0"><label for="nsSong">Song</label><input class="in" id="nsSong" maxlength="60" placeholder="Song title"></div>
+  <div class="field" style="margin:0"><label for="nsArt">Artist</label><input class="in" id="nsArt" maxlength="40" placeholder="Who sings it"></div>
+  <div class="field" style="margin:0"><label for="nsTh">Theme idea (optional)</label><input class="in" id="nsTh" maxlength="60" placeholder="e.g. a jellyfish who can't dance"></div>
+  <div class="acts"><button class="btn ghost" id="nsX" type="button">Cancel</button><button class="btn primary" id="nsGo" type="button">Send request</button></div>`,()=>{
+  $('nsX').onclick=closeSheet;
+  $('nsGo').onclick=async()=>{const t=$('nsSong').value.trim();if(!t){toast('Add the song title.',true);return}
+    if(![t,$('nsArt').value,$('nsTh').value].every(x=>ReefFilter.clean(x))){toast('Let\'s keep it family friendly.',true);return}
+    const r=await EV.call('request',{type:'new',title:t,artist:$('nsArt').value,theme:$('nsTh').value,name:U.name||''});
+    if(r.ok===false){toast(r.msg||'Couldn’t send that.',true);return}
+    closeSheet();toast('Thanks! We\'ll try to have it ready next time.')}});
+
+/* ---------- in line: status, buzz, lineup ---------- */
+let lastStage=null,actx=null,titleT=null,wl=null,coldArm=0;
 function unlockSound(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
 function chime(big){try{if(!actx)return;const t=actx.currentTime;(big?[523,659,784,1047,1319]:[659,784,1047]).forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;const s=t+i*.12;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.25,s+.02);g.gain.exponentialRampToValueAtTime(.001,s+.5);o.connect(g).connect(actx.destination);o.start(s);o.stop(s+.55)})}catch(e){}}
 const BASE_TITLE=document.title;
 function flashTitle(msg){clearInterval(titleT);let on=0,n=0;titleT=setInterval(()=>{document.title=(on=!on)?msg:BASE_TITLE;if(++n>40){clearInterval(titleT);document.title=BASE_TITLE}},800)}
-function showCheer(stage,me,loud){const c=reefCheers(stage,me.name||$('name').value,me.title,me.id);$('cheer').innerHTML=`<b>${esc(c.title)}</b><span>${esc(c.body)}</span>`;$('cheer').hidden=false;
-  if(!loud)return;$('cheer').classList.remove('pop');void $('cheer').offsetWidth;$('cheer').classList.add('pop');
-  try{navigator.vibrate&&navigator.vibrate(stage==='up'?[300,120,300,120,500]:[200,100,200])}catch(e){}chime(stage==='up');flashTitle(c.title)}
 const PUSH_OK=('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
 const IOSDEV=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
@@ -177,75 +576,114 @@ async function pushOn(me){unlockSound();try{const reg=await navigator.serviceWor
   const perm=await Notification.requestPermission();if(perm!=='granted'){toast('No problem. Keep this page open and it will buzz you.',true);return}
   let sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();
   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(S.settings.vapid)});
-  const r=await EV.call('pushSub',{eventId:S.eventId,qid:me.id,sub:sub.toJSON()});if(!r.ok){toast(r.msg||'Couldn’t turn on pings.',true);await sub.unsubscribe();return}
-  LSX.set('reefev:pushEv',S.eventId);LSX.set('reefev:pushQ',me.id);toast('🔔 You’re set! We’ll ping you before your turn.');renderQueue()}catch(e){toast('This browser couldn’t turn on pings. Keep this page open instead.',true)}}
+  const r=await EV.call('pushSub',{eventId:S.eventId,qid:me.id,sub:sub.toJSON()});if(!r.ok){toast(r.msg||'Couldn’t turn on the buzz.',true);await sub.unsubscribe();return}
+  LSX.set('reefev:pushEv',S.eventId);LSX.set('reefev:pushQ',me.id);toast('Buzz is on. Go have fun!');renderLine()}catch(e){toast('This browser couldn’t turn on the buzz. Keep this page open instead.',true)}}
 async function pushOff(silent){const q=LSX.get('reefev:pushQ');const had=!!q;LSX.del('reefev:pushEv');LSX.del('reefev:pushQ');
   try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
   if(!silent&&had)EV.call('pushUnsub',{qid:q})}
-async function wakeToggle(){try{if(wl){await wl.release();wl=null}else{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;renderQueue()})}}catch(e){toast('Your phone won’t keep the screen on from here. Tap it now and then.',true)}renderQueue()}
-function renderPush(me){const box=$('pushBox');box.hidden=false;const on=LSX.get('reefev:pushEv')===S.eventId&&LSX.get('reefev:pushQ')===me.id;
-  if(on)box.innerHTML=`<b>🔔 Pings are on</b><span class="m">We’ll buzz you 2 songs out, when you’re next, and when you’re on. Tonight only: they switch off by themselves when the show ends.</span><div><button class="btn small ghost" id="pushOffB" type="button">Stop pings</button></div>`;
-  else if(EV.isDemo||!(S.settings||{}).vapid)box.innerHTML=`<span class="m">🔔 Phone pings switch on once the reef’s live server is connected. For now, keep this page open and it will buzz you.</span>`;
-  else if(IOSDEV&&!STANDALONE)box.innerHTML=`<span class="m">📱 iPhone tip: Apple only allows pings from pages added to the Home Screen (Share, then Add to Home Screen). Easier: keep this page open and it will buzz you 2 songs out.</span>`;
-  else if(!PUSH_OK)box.innerHTML=`<span class="m">This browser can’t do pings. Keep this page open and it will buzz you 2 songs out.</span>`;
-  else box.innerHTML=`<button class="btn" id="pushOnB" type="button">🔔 Ping me 2 songs before my turn</button><span class="m">Optional, for tonight only. Pings switch off by themselves when the show ends, and we don’t keep your details.</span>`;
-  const a=$('pushOnB');if(a)a.onclick=()=>pushOn(me);const b=$('pushOffB');if(b)b.onclick=async()=>{await pushOff(false);toast('Pings off.');renderQueue()}}
-function clearMine(){LSX.del('reefev:mine');LSX.del('reefev:mineEv');pushOff(true);lastStage=null;$('cheer').hidden=true;$('pushBox').hidden=true;$('spot').hidden=true}
-function renderQueue(){const ev=S.mode==='event';$('queueBox').hidden=!ev;
-  const mine=LSX.get('reefev:mine'),mineEv=LSX.get('reefev:mineEv');
-  if(mine&&(!ev||(S.eventId&&mineEv&&mineEv!==S.eventId))){clearMine();return}
-  if(!ev){clearMine();return}
-  const vis=S.queue.filter(q=>['up','approved'].includes(q.status));
-  $('qList').innerHTML=vis.length?vis.slice(0,12).map((q,i)=>`<div class="q-row ${q.status==='up'?'now':''}"><span class="n">${q.status==='up'?'♪':i+(vis[0].status==='up'?0:1)}</span><div class="grow"><b>${esc(q.name)}</b><div class="m">${esc(q.title)}</div></div>${q.status==='up'?'<span class="pill hot">On stage</span>':''}</div>`).join(''):'<p class="empty">Nobody in line yet. Be the first!</p>';
+async function wakeToggle(){try{if(wl){await wl.release();wl=null}else{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;renderLine()})}}catch(e){toast('Your phone won’t keep the screen on from here. Tap it now and then.',true)}renderLine()}
+function renderPush(me,stage){const box=$('pushArea');if(['next','up'].includes(stage)){box.innerHTML='';return}
+  const on=LSX.get('reefev:pushEv')===S.eventId&&LSX.get('reefev:pushQ')===me.id;
+  const canPush=!EV.isDemo&&(S.settings||{}).vapid&&PUSH_OK&&!(IOSDEV&&!STANDALONE);
+  if(canPush||on){box.innerHTML=`<div class="buzz glass${on?' on':''}"><div class="ic">📳</div><div class="grow"><b>${on?'Buzz is on':'No need to wait around'}</b><span>${on?'Go grab a snack. We\'ll buzz you two songs out.':'Turn on your buzz and go enjoy the party. Tonight only.'}</span></div><button class="sw" id="pingSw" role="switch" aria-checked="${on}" aria-label="Buzz me before my turn"></button></div>`;
+    $('pingSw').onclick=async()=>{if(on){await pushOff(false);toast('Buzz off. Keep this page open to follow along.');renderLine()}else pushOn(me)};return}
+  const why=EV.isDemo||!(S.settings||{}).vapid?'Phone buzzes switch on once the reef’s live server is connected.':IOSDEV&&!STANDALONE?'iPhone tip: Apple only allows buzzes from pages added to the Home Screen (Share, then Add to Home Screen).':'This browser can’t buzz you when the page is closed.';
+  box.innerHTML=`<div class="pushnote">📳 ${why} Keep this page open and it will chime two songs out.${'wakeLock' in navigator?` <button class="link" id="wakeB" type="button">${wl?'☀️ Screen staying on':'☀️ Keep my screen on'}</button>`:''}</div>`;
+  const w=$('wakeB');if(w)w.onclick=wakeToggle}
+function clearMine(keepScreen){LSX.del('reefev:mine');LSX.del('reefev:mineEv');LSX.del('reefev:mineSong');pushOff(true);lastStage=null;$('cheer').innerHTML=''}
+const jellyHref='jelly.html'+(EV.room!=='main'?'?room='+encodeURIComponent(EV.room):'');
+function lineup(meId){const vis=S.queue.filter(q=>['up','approved'].includes(q.status));
+  return vis.length?vis.slice(0,12).map((q,i)=>{const isMe=q.id===meId;const a=isMe?U.av:avOf(q.av);const nm=isMe?U.name:q.name;
+    return `<div class="q-row ${q.status==='up'?'now':''} ${isMe?'mine':''}"><span class="n">${q.status==='up'?'🎤':i+(vis[0].status==='up'?0:1)}</span><img src="${avFile(a)}" alt="" class="${a?'':'ph'}"><div class="grow"><b>${esc(singerTitle(nm,a))}</b><small>${esc(q.title)}</small></div></div>`}).join('')
+    :'<p class="empty">Nobody in line yet. Be the first!</p>'}
+function renderLine(){chip('meChip2');const mine=mineId();
+  $('queue').innerHTML=lineup(mine);$('lineupH').hidden=false;$('queue').hidden=false;$('lineBar').hidden=false;
+  if(!live()){$('spot').innerHTML=`<div class="status"><div class="big">The show is <span class="hl">over</span></div><div class="m">Thanks for coming! Send requests for next time.</div></div>`;$('cheer').innerHTML='';$('pushArea').innerHTML='';$('lineBar').hidden=true;return}
   const me=mine&&S.queue.find(q=>q.id===mine);
   if(me&&me.status==='done'){renderAfter(me);return}
-  if(!me||['done','rejected'].includes(me.status)){if(me&&me.status==='rejected'&&me.reason!=='cold feet')toast('The DJ couldn’t fit that one in. Pick another?',true);if(mine)clearMine();return}
-  const ahead=vis.findIndex(q=>q.id===me.id);
+  if(!me||me.status==='rejected'){
+    if(me&&me.status==='rejected'&&me.reason!=='cold feet')toast('The DJ couldn’t fit that one in. Pick another?',true);
+    if(mine)clearMine();
+    $('lineKick').textContent='The reef tonight';$('cheer').innerHTML='';$('pushArea').innerHTML='';
+    $('spot').innerHTML=`<div class="status"><div class="big">Pick a <span class="hl">song</span></div><div class="m">You’re not in line right now.</div></div><div class="row"><button class="btn primary" type="button" id="toLib">Find a song</button><a class="btn jellyb" href="${jellyHref}">🪼 Play Jelly Drift</a></div>`;
+    $('toLib').onclick=()=>enter('s-lib');$('another').textContent='Pick a song';$('cold').hidden=true;return}
+  $('lineKick').textContent='Signed up';$('another').textContent='Change song';$('cold').hidden=false;
+  const vis=S.queue.filter(q=>['up','approved'].includes(q.status));const ahead=vis.findIndex(q=>q.id===me.id);
   const stage=me.status==='up'?'up':me.status==='pending'?'pending':ahead<=1?'next':ahead===2?'two':'wait';
-  if(['two','next','up'].includes(stage)){if(stage!==lastStage)showCheer(stage,me,lastStage!==null)}else $('cheer').hidden=true;
+  if(['two','next','up'].includes(stage)){if(stage!==lastStage){const c=reefCheers(stage,U.name,me.title,me.id);$('cheer').innerHTML=`<div class="cheer"><b>${esc(c.title)}</b><span>${esc(c.body)}</span></div>`;
+      if(lastStage!==null){try{navigator.vibrate&&navigator.vibrate(stage==='up'?[300,120,300,120,500]:[200,100,200])}catch(e){}chime(stage==='up');flashTitle(c.title)}}}
+  else $('cheer').innerHTML='';
   lastStage=stage;
-  const nm=esc(me.name||$('name').value);
-  const big={pending:'Waiting for the DJ',wait:`${ahead} songs until you`,two:'2 songs until you',next:'You’re next!',up:'You’re on!'}[stage];
-  const sub={pending:esc(me.title)+' · you’ll join the line once the DJ approves it.',wait:esc(me.title),two:esc(me.title)+' · start warming up!',next:esc(me.title)+' · head to the reef float.',up:'Grab the mic! '+esc(me.title)}[stage];
-  $('spot').className='spot'+(['next','up'].includes(stage)?' next':'');$('spot').hidden=false;
-  const armed=Date.now()-coldArm<4000;
-  $('spot').innerHTML=`<div class="m">${nm}</div><div class="big">${big}</div><div class="m" style="margin-top:4px">${sub}</div>
-    <p class="m" style="margin:10px 0 0">Keep this page open so it can buzz you. Phones pause pages when the screen locks.</p>
-    ${['pending','wait','two'].includes(stage)?`<div class="row2" style="justify-content:flex-start;margin-top:10px"><a class="btn jellyb" href="jelly.html${EV.room!=='main'?'?room='+encodeURIComponent(EV.room):''}">🪼 Play Jelly Drift while you wait</a></div>`:''}
-    <div class="row2" style="justify-content:flex-start">${'wakeLock' in navigator?`<button class="btn small" id="wakeB" type="button">${wl?'☀️ Screen staying on':'☀️ Keep my screen on'}</button>`:''}<button class="btn small ghost" id="coldB" type="button">${armed?'Tap again to give up your spot':'🥶 Cold feet? Give up my spot'}</button></div>`;
-  const w=$('wakeB');if(w)w.onclick=wakeToggle;
-  $('coldB').onclick=async()=>{if(Date.now()-coldArm>=4000){coldArm=Date.now();renderQueue();setTimeout(renderQueue,4100);return}coldArm=0;
-    const r=await EV.call('cancelMine',{id:me.id});if(r.ok===false){toast('Couldn’t change that. Find the DJ!',true);return}pushOff(false);clearMine();toast('No worries! 🐢 Your spot went to the next singer. Come back when you’re ready.')};
-  renderPush(me)}
-/* after the song: thank the DJ, optional tip */
+  const step={pending:0,wait:1,two:1,next:2,up:3}[stage];
+  const nEd=me.edits?Object.keys(me.edits).length:(LSX.get('reefev:mineSong')===(U.song&&U.song.k)?Object.keys(U.edits).length:0);
+  const head=stage==='pending'?`<div class="big">The DJ is <span class="hl">checking</span> your pick</div>`
+    :stage==='up'?`<div class="big">You're <span class="hl">on</span>!</div>`:stage==='next'?`<div class="big">You're <span class="hl">next</span>!</div>`
+    :`<div class="n">${ahead}</div><div class="big" style="font-size:24px">song${ahead===1?'':'s'} until you</div>`;
+  $('spot').innerHTML=`<div class="status ${step>=2?'next':''}">${head}<div class="m">${esc(me.title)}${nEd?` · ${nEd} line${nEd>1?'s':''} changed`:''}</div>
+    <div class="track" aria-label="Progress">${[0,1,2,3].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>
+    <div class="m" style="font-size:13px">${['Usually takes a minute. Keep this page open.','Go enjoy the party. Keep this page open and it will buzz you two songs out.','Head to the reef float and grab a mic.','The whole street is waiting. Go get \'em!'][step]}</div></div>
+    ${step<2?`<a class="btn jellyb" href="${jellyHref}" style="width:100%">🪼 Play Jelly Drift while you wait</a>`:''}`;
+  renderPush(me,stage)}
+$('another').onclick=()=>enter('s-lib');
+$('cold').onclick=async()=>{const c=$('cold');if(Date.now()-coldArm>=3000){coldArm=Date.now();c.textContent='Tap again to leave the line';setTimeout(()=>{if(Date.now()-coldArm>=3000)c.textContent='🥶 Cold feet'},3100);return}
+  coldArm=0;c.textContent='🥶 Cold feet';const mine=mineId();if(!mine)return;
+  const r=await EV.call('cancelMine',{id:mine});if(r.ok===false){toast('Couldn’t change that. Find the DJ!',true);return}
+  pushOff(false);clearMine();toast('No worries! 🐢 Your spot went to the next singer. Come back when you’re ready.');renderLine()};
+
+/* ---------- after your song: thanks and an optional tip ---------- */
 const TIP_DEFAULT='https://venmo.com/code?user_id=1897503783911424832';
-function renderAfter(me){$('cheer').hidden=true;lastStage='done';const sp=$('spot');sp.className='spot';sp.hidden=false;
-  const st=S.settings||{},djTip=st.tipUrl||'',mine=!!djTip||!S.room||S.room.code==='main';
-  const tip=djTip||st.creatorTipUrl||TIP_DEFAULT;
-  sp.innerHTML=`<div class="big">That was fin-tastic! 🎉</div><div class="m" style="margin-top:4px">Thanks for singing ${esc(me.title)}.</div>
-    <div style="margin-top:12px"><b>Send the DJ some love</b><div class="row2" style="justify-content:flex-start;margin-top:6px" id="thx">${me.thanked?`<span class="pill ok">${me.thanked} Sent! The DJ says thanks right back.</span>`:['🙌','👏','🐚','🔥','💙'].map(e=>`<button class="btn small emo" type="button" data-e="${e}" aria-label="Send ${e}">${e}</button>`).join('')}</div></div>
-    ${tip?`<div class="pushbox" style="margin:12px 0 0"><b>${mine?'Tip the DJ':'Tip the songwriter'} (totally optional)</b><span class="m">${mine?'Always appreciated, never expected. Tips go toward making more songs. If you\'re gonna tip, tip the DJ, not your boat. 🚤':'Always appreciated, never expected. Tips go to the creator of Reef Float Karaoke and pay for more songs. If you\'re gonna tip, tip the writer, not your boat. 🚤'}</span><a class="btn primary" href="${esc(tip)}" target="_blank" rel="noopener" style="align-self:flex-start">Tip with Venmo</a></div>`:''}
-    <div class="row2" style="justify-content:flex-start"><button class="btn" id="againB" type="button">Sing another</button><button class="btn ghost" id="doneB" type="button">Done</button></div>`;
-  sp.querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{const r=await EV.call('thanks',{id:me.id,emoji:b.dataset.e});if(r.ok===false){toast('Couldn’t send that one.',true);return}toast('Sent! 💙')});
-  $('againB').onclick=()=>{clearMine();renderQueue();$('q').scrollIntoView({behavior:'smooth',block:'start'})};
-  $('doneB').onclick=()=>{clearMine();renderQueue()};
-  $('pushBox').hidden=true}
-/* contest mode: rate finished performances with 1 to 5 shells; winners show once the DJ reveals them */
-const myVotes=()=>{if(S.myVotes)return S.myVotes;try{const o=JSON.parse(localStorage.getItem('reefev:votes')||'{}');return o.ev===S.eventId?o.v||{}:{}}catch(e){return{}}};
-function renderContest(){const box=$('contestBox'),C=S.contest||{};if(!C.on||S.mode!=='event'){box.hidden=true;return}
-  const mine=LSX.get('reefev:mine'),mv=myVotes();
-  const done=S.queue.filter(q=>q.status==='done'&&q.id!==mine).slice(-8).reverse();
-  if(!done.length&&!C.show){box.hidden=true;return}box.hidden=false;
-  const medal=['🥇','🥈','🥉'];
-  box.innerHTML=(C.show&&C.board&&C.board.length?`<div class="podium"><h3>🏆 Tonight’s winners</h3>${C.board.slice(0,5).map((r,i)=>`<div class="vrow"><b class="pl">${medal[i]||i+1}</b><div class="grow"><b>${esc(r.name)}</b><div class="m">${esc(r.title)}</div></div><span class="pill ok">${r.avg.toFixed(1)} 🐚 · ${r.n} vote${r.n===1?"":"s"}</span></div>`).join('')}</div>`:'')
-    +(done.length?`<h3 style="${C.show?'margin-top:16px':''}">Rate the singers</h3><p class="m" style="margin:4px 0 8px">Tap 1 to 5 shells once a song is over. You can change your mind until the show ends.</p>`
-      +done.map(q=>`<div class="vrow"><div class="grow"><b>${esc(q.name||'A brave singer')}</b><div class="m">${esc(q.title)}</div></div><div class="shells" role="group" aria-label="Rate ${esc(q.name)}">${[1,2,3,4,5].map(n=>`<button type="button" class="${(mv[q.id]||0)>=n?'on':''}" data-v="${q.id}" data-n="${n}" aria-label="${n} shell${n>1?'s':''}" aria-pressed="${mv[q.id]===n}">🐚</button>`).join('')}</div></div>`).join(''):'');
-  box.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const id=b.dataset.v,n=+b.dataset.n;const r=await EV.call('vote',{id,stars:n});if(r.ok===false){toast(r.msg||'Couldn’t count that vote.',true);return}
-    if(!S.myVotes){const v=myVotes();v[id]=n;try{localStorage.setItem('reefev:votes',JSON.stringify({ev:S.eventId,v}))}catch(e){}}renderContest()})}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{actx&&actx.resume()}catch(e){}renderQueue()}});
-EV.on(s=>{S=s;renderBanner();renderQueue();renderContest();renderCats();renderSongs()});
-/* thumbnails load after the list is on screen */
-['thumbs-1.js','thumbs-2.js','thumbs-3.js','thumbs-4.js'].reduce((p,src)=>p.then(()=>new Promise(r=>{const sc=document.createElement('script');sc.src=src;sc.onload=sc.onerror=r;document.body.appendChild(sc)})),Promise.resolve()).then(()=>{TH=window.REEF_THUMBS||[];renderSongs()});
+function renderAfter(me){$('cheer').innerHTML='';$('pushArea').innerHTML='';lastStage='done';$('lineupH').hidden=true;$('queue').hidden=true;$('cold').hidden=true;
+  const st=S.settings||{},djTip=st.tipUrl||'',mineRoom=!!djTip||!S.room||S.room.code==='main';const tip=djTip||st.creatorTipUrl||TIP_DEFAULT;
+  const th=me.thanked||U.thanked;
+  $('lineKick').textContent='Nailed it';
+  $('spot').innerHTML=`<div class="status"><div class="big">That was <span class="hl">fin-tastic</span>!</div><div class="m">Thanks for singing ${esc(me.title)}.</div></div>
+   <div style="text-align:center"><div class="eyebrow" style="margin-bottom:8px">Send the DJ some love</div><div class="emos" id="thx">${th?`<span class="pill ok" style="font-size:13px;padding:6px 12px">${esc(th)} Sent! The DJ says thanks right back.</span>`:['🙌','👏','🐚','🔥','💙'].map(e=>`<button class="btn" type="button" data-e="${e}" aria-label="Send ${e}">${e}</button>`).join('')}</div></div>
+   ${tip?`<div class="tipbox glass"><b>${mineRoom?'Tip the DJ':'Tip the songwriter'} <span class="m">(totally optional)</span></b><span class="m">${mineRoom?'Always appreciated, never expected. Tips go toward making more songs. If you\'re gonna tip, tip the DJ, not your boat. 🚤':'Always appreciated, never expected. Tips go to the creator of Reef Float Karaoke and pay for more songs. If you\'re gonna tip, tip the writer, not your boat. 🚤'}</span><a class="btn primary" href="${esc(tip)}" target="_blank" rel="noopener">Tip with Venmo</a></div>`:''}`;
+  $('spot').querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{const r=await EV.call('thanks',{id:me.id,emoji:b.dataset.e});if(r.ok===false){toast('Couldn’t send that one.',true);return}U.thanked=b.dataset.e;toast('Sent! 💙');renderAfter(me)});
+  $('another').textContent='Sing another';$('another').onclick=()=>{clearMine();$('another').onclick=()=>enter('s-lib');enter('s-lib')}}
+
+/* ---------- requests only: confirmation ---------- */
+function renderSent(){chip('meChip3');const s=U.song,th=U.theme.trim();
+  $('sentText').textContent=s?s.title+(th?' · remix: '+th:''):'';
+  $('sentNext').innerHTML=(th?['The DJ sees your theme and can write a remix before the next show.']:['The DJ sees which songs get the most requests.']).concat(['On show night, open this page again and tap Sing this to get in line.']).map(x=>`<li>${esc(x)}</li>`).join('')}
+$('more').onclick=()=>{U.theme='';enter('s-lib')};
+
+/* ---------- contest: rate finished songs with shells ---------- */
+const myVotes=()=>{if(S.myVotes)return S.myVotes;try{const o=JSON.parse(LSX.get('reefev:votes')||'{}');return o.ev===S.eventId?o.v||{}:{}}catch(e){return{}}};
+function votable(){const C=S.contest||{};if(!C.on||!live())return[];const mine=mineId();return S.queue.filter(q=>q.status==='done'&&q.id!==mine&&q.id!==LSX.get('reefev:lastMine')).slice(-8).reverse()}
+function renderVoteFab(){const C=S.contest||{},list=votable(),mv=myVotes();const fab=$('voteFab');
+  const show=(list.length||(C.on&&C.show&&live()))&&['s-lib','s-line'].includes(cur());fab.hidden=!show;if(!show)return;
+  const todo=list.filter(q=>!mv[q.id]).length;$('voteFabT').textContent=C.show?'🏆 See the winners':todo?`Rate ${todo} singer${todo>1?'s':''} 🐚`:'Your votes 🐚';
+  fab.querySelector('.dot').hidden=!todo&&!C.show}
+function contestHTML(){const C=S.contest||{},list=votable(),mv=myVotes(),medal=['🥇','🥈','🥉'];
+  const board=C.show&&C.board&&C.board.length?`<div><h3>🏆 Tonight’s winners</h3>${C.board.slice(0,5).map((r,i)=>{const a=avOf(r.av);return `<div class="vrow"><b class="pl">${medal[i]||i+1}</b>${a?`<img src="${a.file}" alt="">`:''}<div class="grow"><b>${esc(singerTitle(r.name,a))}</b><div class="m">${esc(r.title)}</div></div><span class="pill ok">${r.avg.toFixed(1)} 🐚 · ${r.n} vote${r.n===1?'':'s'}</span></div>`}).join('')}</div>`:'';
+  return board+(list.length?`<div><h3>Rate the singers</h3><p class="m" style="margin:4px 0 4px">Tap 1 to 5 shells once a song is over. You can change your mind until the show ends.</p>`
+    +list.map(q=>{const a=avOf(q.av);return `<div class="vrow">${a?`<img src="${a.file}" alt="">`:''}<div class="grow"><b>${esc(singerTitle(q.name||'A brave singer',a))}</b><div class="m">${esc(q.title)}</div></div><div class="shells" role="group" aria-label="Rate ${esc(q.name)}">${[1,2,3,4,5].map(n=>`<button type="button" class="${(mv[q.id]||0)>=n?'on':''}" data-v="${q.id}" data-n="${n}" aria-label="${n} shell${n>1?'s':''}" aria-pressed="${mv[q.id]===n}">🐚</button>`).join('')}</div></div>`}).join('')+'</div>':'')
+    +'<button class="btn" type="button" id="voteX">Close</button>'}
+function openContest(){openSheet(contestHTML(),bindContest)}
+function bindContest(){$('voteX').onclick=closeSheet;$('sheet').querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const id=b.dataset.v,n=+b.dataset.n;const r=await EV.call('vote',{id,stars:n});if(r.ok===false){toast(r.msg||'Couldn’t count that vote.',true);return}
+  if(!S.myVotes){const v=myVotes();v[id]=n;LSX.set('reefev:votes',JSON.stringify({ev:S.eventId,v}))}if(!$('sheetBg').hidden&&$('voteX'))openContest();renderVoteFab()})}
+$('voteFab').onclick=openContest;
+
+/* ---------- keep everything in step with the server ---------- */
+let booted=false;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{actx&&actx.resume()}catch(e){}if(cur()==='s-line')renderLine()}});
+EV.on(s=>{S=s;
+  if(S.room&&S.room.code!=='main')$('roomName').textContent=S.room.name;
+  const mine=mineId();const m=mine&&S.queue.find(q=>q.id===mine);if(m&&m.status==='done')LSX.set('reefev:lastMine',m.id);
+  if(!booted){booted=true;
+    /* returning guests skip the walkthrough; anyone in line goes straight to their spot */
+    if(mine&&live()&&U.av)enter('s-line');else if(LSX.get('reefev:seen')&&U.name&&U.av)enter('s-lib');else enter('s-welcome');return}
+  const c=cur();
+  if(c==='s-line')renderLine();
+  else if(c==='s-lib'&&$('sheetBg').hidden)renderLib();
+  else if(c==='s-welcome')renderWelcome();
+  else if(c==='s-sent'&&live())enter('s-lib');
+  /* your turn is coming: jump to your spot from anywhere except mid-edit */
+  if(mine&&live()&&c!=='s-line'&&$('sheetBg').hidden){const vis=S.queue.filter(q=>['up','approved'].includes(q.status));const i=vis.findIndex(q=>q.id===mine);if(i>-1&&i<=2)enter('s-line')}
+  if(!$('sheetBg').hidden&&$('voteX'))openContest();
+  renderVoteFab()});
+['thumbs-1.js','thumbs-2.js','thumbs-3.js','thumbs-4.js'].reduce((p,src)=>p.then(()=>new Promise(r=>{const sc=document.createElement('script');sc.src=src;sc.onload=sc.onerror=r;document.body.appendChild(sc)})),Promise.resolve()).then(()=>{TH=window.REEF_THUMBS||[];if(cur()==='s-lib')renderLib()});
 </script>
 </body>
 </html>
